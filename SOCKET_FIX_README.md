@@ -14,7 +14,8 @@ export const socket = io('http://localhost:5000')
 ```ts
 export const socket = io('http://localhost:5000', {
   transports: ['websocket'],
-  autoConnect: true,
+  autoConnect: false,
+  auth: callback => callback({ token: localStorage.getItem('token') }),
 })
 ```
 
@@ -89,7 +90,7 @@ Expected response:
 ```
 
 ### 2. Check Socket.IO Configuration
-Open browser: http://localhost:5000/socket-test
+Sign in and request `http://localhost:5000/socket-test` with your bearer token. The connected client count is scoped to your account.
 
 Expected response:
 ```json
@@ -107,7 +108,7 @@ Expected response:
 
 ### 3. Check Frontend Connection
 1. Open browser: http://localhost:5173
-2. Navigate to Session page
+2. Sign in and navigate to the Session page
 3. Look for green "Socket Connected" indicator in bottom-right corner
 4. Open browser console (F12)
 5. Look for: `✅ Socket Connected`

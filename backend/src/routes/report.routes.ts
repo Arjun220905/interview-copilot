@@ -13,9 +13,7 @@ router.post(
   async (req, res) => {
     try {
       const interview =
-        await Interview.findById(
-          req.params.id
-        )
+        await Interview.findOne({ _id: req.params.id, userId: res.locals.userId })
 
       if (!interview) {
         return res.status(404).json({

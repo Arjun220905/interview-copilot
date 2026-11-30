@@ -1,3 +1,4 @@
+import { apiFetch } from '../services/auth.service'
 import { useEffect, useState, useCallback } from 'react'
 
 import TranscriptPanel from '../components/dashboard/TranscriptPanel'
@@ -94,7 +95,7 @@ export default function SessionPage() {
 
   const handleRequestNextQuestion = useCallback(async (index: number, questions: GeneratedQuestion[]) => {
     try {
-      await fetch('http://localhost:5000/api/resume/next-question', {
+      await apiFetch('resume/next-question', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ index, questions }),

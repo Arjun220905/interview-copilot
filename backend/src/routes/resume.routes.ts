@@ -1,3 +1,4 @@
+import { userRoom } from '../middleware/auth.js'
 import express from 'express'
 import { Server } from 'socket.io'
 import { extractTextFromPDF, detectSkills, generateQuestionsFromResume } from '../services/resume.service.js'
@@ -56,7 +57,7 @@ export function createResumeRouter(io: Server) {
       const questions = generateQuestionsFromResume(skillData)
 
       // Persist to the most recent interview document (non-blocking)
-      const latestInterview = await Interview.findOne().sort({ createdAt: -1 })
+      const latestInterview = await Interview.findOne({ userId: res.locals.userId }).sort({ createdAt: -1 })
       if (latestInterview) {
         latestInterview.resumeMetadata = metadata
         latestInterview.resumeQuestions = questions
@@ -67,7 +68,7 @@ export function createResumeRouter(io: Server) {
 
       // Emit first question immediately via socket
       if (questions.length > 0) {
-        io.emit('ai-question', {
+        io.to(userRoom(res.locals.userId)).emit('ai-question', {
           question: questions[0],
           index: 0,
           total: questions.length,
@@ -102,7 +103,7 @@ export function createResumeRouter(io: Server) {
         return res.status(400).json({ error: 'Invalid index or questions array' })
       }
 
-      io.emit('ai-question', {
+      io.to(userRoom(res.locals.userId)).emit('ai-question', {
         question: questions[index],
         index,
         total: questions.length,

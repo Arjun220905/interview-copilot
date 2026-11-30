@@ -2,6 +2,21 @@ import axios from 'axios'
 
 const API = 'http://localhost:5000/api/auth'
 
+function endSession() {
+  localStorage.removeItem('token')
+  localStorage.removeItem('user')
+  window.location.assign('/login')
+}
+
+export async function apiFetch(path: string, options: RequestInit) {
+  const headers = new Headers(options.headers)
+  const token = localStorage.getItem('token')
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  const response = await fetch(`http://localhost:5000/api/${path}`, { ...options, headers })
+  if (response.status === 401) endSession()
+  return response
+}
+
 // Add axios interceptor for token
 axios.interceptors.request.use(
   (config) => {
@@ -22,9 +37,7 @@ axios.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       // Token expired or invalid
-      localStorage.removeItem('token')
-      localStorage.removeItem('user')
-      window.location.href = '/login'
+      endSession()
     }
     return Promise.reject(error)
   }

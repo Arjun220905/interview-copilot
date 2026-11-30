@@ -1,3 +1,5 @@
+import { requireUser, requireProvider, authorizeSockets, userRoom } from './middleware/auth.js'
+import type { AddressInfo } from 'node:net'
 import mongoose from 'mongoose'
 import dotenv from 'dotenv'
 dotenv.config()
@@ -11,17 +13,15 @@ import cors from 'cors'
 import http from 'http'
 import { Server } from 'socket.io'
 
-import sessionRoutes from './routes/session.routes.js'
+import sessionRoutes, { startSession } from './routes/session.routes.js'
 import { createResumeRouter } from './routes/resume.routes.js'
 import { generateSuggestion } from './services/ai.service.js'
 import { TranscriptManager } from './services/transcript.service.js'
 import {
-  createInterviewDocumentForLiveBot,
   extractBotIdFromMeetStreamPayload,
   resolveInterviewDocumentForWebhook,
 } from './services/live-interview-session.service.js'
 import {
-  getTranscriptManager,
   setTranscriptManager,
 } from './transcript-manager.registry.js'
 
@@ -40,26 +40,10 @@ app.use(cors())
 
 app.use(express.json())
 
-app.use(
-  '/api/report',
-  reportRoutes
-)
-
-/*
-========================================
-ROUTES
-========================================
-*/
-
-app.use(
-  '/api/auth',
-  authRoutes
-)
-
-app.use(
-  '/api/interviews',
-  interviewRoutes
-)
+app.use('/api/auth', authRoutes)
+app.use('/api', requireUser)
+app.use('/api/report', reportRoutes)
+app.use('/api/interviews', interviewRoutes)
 const server = http.createServer(app)
 
 const io = new Server(server, {
@@ -75,6 +59,7 @@ API ROUTES
 ========================================
 */
 
+authorizeSockets(io)
 app.use('/api', sessionRoutes)
 
 // Resume routes registered after io is created (needs io for ai-question emit)
@@ -99,8 +84,8 @@ SOCKET.IO CONNECTION TEST
 ========================================
 */
 
-app.get('/socket-test', (_, res) => {
-  const connectedClients = io.engine.clientsCount
+app.get('/socket-test', requireUser, (_, res) => {
+  const connectedClients = io.sockets.adapter.rooms.get(userRoom(res.locals.userId))?.size ?? 0
   res.json({
     status: 'ok',
     message: 'Socket.IO is running',
@@ -119,14 +104,14 @@ TRANSCRIPT STATS ENDPOINT
 ========================================
 */
 
-app.get('/transcript-stats', (_, res) => {
+app.get('/transcript-stats', requireUser, (_, res) => {
   if (!transcriptManager) {
     return res.status(503).json({
       error: 'TranscriptManager not initialized'
     })
   }
 
-  const stats = transcriptManager.getStats()
+  const stats = transcriptManager.getStats(res.locals.userId)
   res.json({
     status: 'ok',
     ...stats,
@@ -139,56 +124,9 @@ TEST BOT ROUTE
 ========================================
 */
 
-app.get('/test-bot', async (_, res) => {
-  try {
-    const response = await fetch(
-      'http://localhost:5000/api/start-session',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          meetingUrl:
-            'https://meet.google.com/mju-ovpf-tmh',
-        }),
-      }
-    )
-
-    const data = await response.json()
-
-    if (!response.ok) {
-      return res
-        .status(response.status)
-        .json(data)
-    }
-
-    const botKey =
-      extractBotIdFromMeetStreamPayload(
-        data
-      ) ?? 'meeting-session'
-
-    const doc =
-      await createInterviewDocumentForLiveBot({
-        meetingIdBot: botKey,
-
-        meetingUrl: null,
-      })
-
-    getTranscriptManager()?.bindInterviewForBot(
-      botKey,
-
-      doc,
-    )
-
-    res.json(data)
-  } catch (error) {
-    console.log(error)
-
-    res.status(500).json({
-      error: 'Failed to create bot session',
-    })
-  }
+app.get('/test-bot', requireUser, (req, res, next) => {
+  req.body = { meetingUrl: 'https://meet.google.com/mju-ovpf-tmh' }
+  return startSession(req, res, next)
 })
 
 /*
@@ -197,7 +135,7 @@ MEETSTREAM WEBHOOK
 ========================================
 */
 
-app.post('/webhook', async (req, res) => {
+app.post('/webhook', requireProvider, async (req, res) => {
   try {
     const rawBody =
       req.body as Record<string, unknown>
@@ -206,6 +144,12 @@ app.post('/webhook', async (req, res) => {
       extractBotIdFromMeetStreamPayload(
         rawBody
       )
+
+    if (!botId) return res.sendStatus(400)
+    const mongoInterview = await resolveInterviewDocumentForWebhook(botId)
+    const ownerId = mongoInterview?.get('userId')
+    if (!mongoInterview || !ownerId) return res.sendStatus(404)
+    transcriptManager?.bindInterviewForBot(botId, mongoInterview)
 
     const webhookEvent =
       rawBody.event
@@ -397,48 +341,6 @@ app.post('/webhook', async (req, res) => {
     ========================================
     */
 
-    let mongoInterview =
-      null as
-        | Awaited<
-            ReturnType<
-              typeof resolveInterviewDocumentForWebhook
-            >
-          >
-        | null
-
-    if (
-      botId
-    ) {
-      mongoInterview =
-        await resolveInterviewDocumentForWebhook(
-          botId,
-        )
-
-      if (
-        mongoInterview
-      ) {
-        transcriptManager.bindInterviewForBot(
-          botId,
-
-          mongoInterview,
-        )
-      }
-
-      /*
-      ======================================
-      
-      Server restarts lose in-memory caches but Mongo still has docs.
-      
-      ======================================
-      */
-    }
-
-    /*
-    ========================================
-    
-    ========================================
-    */
-
     const processed =
       transcriptManager.processCaption(
         botId,
@@ -484,7 +386,7 @@ app.post('/webhook', async (req, res) => {
             string,
 
         ) => {
-          io.emit(
+          io.to(userRoom(String(ownerId))).emit(
             'copilot-suggestion',
             {
 
@@ -645,7 +547,7 @@ mongoose
   })
 
 server.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`)
+  console.log(`🚀 Server running on port ${(server.address() as AddressInfo).port}`)
 
   // MeetStream requires a public HTTPS URL — localhost is not reachable from the internet.
   const publicWebhookUrl = process.env.PUBLIC_WEBHOOK_URL
@@ -672,6 +574,7 @@ process.on('SIGINT', () => {
   }
   
   // Close server
+  io.disconnectSockets(true)
   server.close(() => {
     console.log('✅ Server closed')
     process.exit(0)
@@ -688,6 +591,7 @@ process.on('SIGTERM', () => {
   }
   
   // Close server
+  io.disconnectSockets(true)
   server.close(() => {
     console.log('✅ Server closed')
     process.exit(0)

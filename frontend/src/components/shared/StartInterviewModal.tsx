@@ -1,3 +1,4 @@
+import { apiFetch } from '../../services/auth.service'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Video, AlertCircle } from 'lucide-react'
@@ -34,7 +35,7 @@ export default function StartInterviewModal({ isOpen, onClose }: StartInterviewM
       setLoading(true)
 
       // Call backend API
-      const response = await fetch('http://localhost:5000/api/start-session', {
+      const response = await apiFetch('start-session', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

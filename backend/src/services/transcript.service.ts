@@ -1,3 +1,4 @@
+import { userRoom } from '../middleware/auth.js'
 import { Server } from 'socket.io'
 import { analyzeSpeech, SessionAnalyticsAccumulator } from './speech-analysis.service.js'
 import { calculateConfidence, ConfidenceAccumulator } from './confidence.service.js'
@@ -48,6 +49,7 @@ class SessionTrack {
   confidence =
     new ConfidenceAccumulator()
 
+  ownerId: string | null = null
   interviewDoc: unknown = null
 }
 
@@ -125,29 +127,22 @@ export class TranscriptManager {
   bindInterviewForBot(
     botId: string | null,
 
-    interview: unknown
+    interview: { get(path: string): unknown }
   ): void {
     const track =
       this.getOrCreateTrack(
         botId
       )
 
+    const owner = interview.get('userId')
+    track.ownerId = owner ? String(owner) : null
     track.interviewDoc =
       interview
   }
 
-  /** @deprecated Prefer bindInterviewForBot; kept for any legacy callers */
-
-  updateActiveInterview(
-    interview: unknown,
-
-    fallbackBotKey: string | null = null
-  ) {
-    this.bindInterviewForBot(
-      fallbackBotKey,
-
-      interview
-    )
+  /** @deprecated Prefer bindInterviewForBot. */
+  updateActiveInterview(interview: { get(path: string): unknown }, fallbackBotKey: string | null = null) {
+    this.bindInterviewForBot(fallbackBotKey, interview)
   }
 
   /*
@@ -313,12 +308,12 @@ export class TranscriptManager {
 
     /*
     ========================================
-    EMIT REALTIME UPDATE — global broadcast (unchanged for UI)
+    EMIT REALTIME UPDATE — send only to the interview owner
 
     ========================================
     */
 
-    this.io.emit(
+    if (track.ownerId) this.io.to(userRoom(track.ownerId)).emit(
       'transcript',
 
       {
@@ -490,7 +485,7 @@ export class TranscriptManager {
     const sessionAnalytics =
       track.analytics.getSessionAnalytics()
 
-    this.io.emit(
+    if (track.ownerId) this.io.to(userRoom(track.ownerId)).emit(
       'speech-analysis',
 
       {
@@ -531,7 +526,7 @@ export class TranscriptManager {
         20
       )
 
-    this.io.emit(
+    if (track.ownerId) this.io.to(userRoom(track.ownerId)).emit(
       'confidence-update',
 
       {
@@ -766,7 +761,8 @@ export class TranscriptManager {
   ========================================
   */
 
-  getStats() {
+  getStats(ownerId?: string) {
+    let activeSessions = 0
     let pending = 0
 
     let finalized = 0
@@ -774,6 +770,8 @@ export class TranscriptManager {
     let timers = 0
 
     for (const tr of this.sessionTracks.values()) {
+      if (ownerId && tr.ownerId !== ownerId) continue
+      activeSessions++
       pending +=
         tr.partialCaptions.size
 
@@ -795,7 +793,7 @@ export class TranscriptManager {
         timers,
 
       activeBotSessions:
-        this.sessionTracks.size,
+        activeSessions,
     }
   }
 

@@ -1,3 +1,4 @@
+import { apiFetch } from '../../services/auth.service'
 import { useState, useRef, useCallback, memo } from 'react'
 import { Upload, FileText, CheckCircle, AlertCircle, X, ChevronDown, ChevronUp } from 'lucide-react'
 import type { ResumeMetadata, GeneratedQuestion, ResumeUploadResponse } from '../../types/resume'
@@ -43,7 +44,7 @@ function ResumeUpload({ onUploadComplete }: Props) {
     try {
       const buffer = await file.arrayBuffer()
 
-      const response = await fetch('http://localhost:5000/api/resume/upload', {
+      const response = await apiFetch('resume/upload', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/octet-stream',

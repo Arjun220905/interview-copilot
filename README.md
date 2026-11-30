@@ -20,7 +20,7 @@ npm ci
 cp .env.example .env
 ```
 
-Set a private `JWT_SECRET` in `.env` and point `MONGODB_URI` at your database. For live meetings, set `MEETSTREAM_API_KEY` and put your backend's public HTTPS base URL in `PUBLIC_WEBHOOK_URL`. The server appends `/webhook` for MeetStream callbacks.
+Set a fresh, random `JWT_SECRET` in `.env` and point `MONGODB_URI` at your database. For live meetings, set `MEETSTREAM_API_KEY` and put your backend's public HTTPS base URL in `PUBLIC_WEBHOOK_URL`. Set a separate random `MEETSTREAM_WEBHOOK_SECRET`. The server supplies a token-bearing HTTPS callback URL to MeetStream for both captions and lifecycle events. Keep full callback URLs out of proxy logs. Generate each secret separately with `openssl rand -hex 32`.
 
 ```sh
 npm run dev
@@ -34,7 +34,9 @@ npm ci
 npm run dev
 ```
 
-Open [the local app](http://localhost:5173). The client connects to the API on port 5000. To check the socket connection, open [the backend status endpoint](http://localhost:5000/socket-test).
+Open [the local app](http://localhost:5173). The client connects to the API on port 5000. Check public API health at [the backend root](http://localhost:5000/). The socket diagnostics endpoint requires the signed-in user’s bearer token.
+
+Rotating `JWT_SECRET` and restarting all backend instances invalidates existing sessions. Users must sign in again. Existing interviews without a verified owner remain inaccessible through user routes.
 
 ## Project layout
 

@@ -1,3 +1,4 @@
+import { socket } from '../services/socket'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AuthContext, type User } from './AuthContext'
@@ -36,10 +37,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!token) return
+    const onConnectionError = (error: Error) => {
+      if (error.message === 'Authentication required') logout()
+    }
+    socket.on('connect_error', onConnectionError)
+    socket.connect()
     const timer = window.setInterval(() => {
       if (isTokenExpired(token)) logout()
     }, 60_000)
-    return () => window.clearInterval(timer)
+    return () => {
+      window.clearInterval(timer)
+      socket.off('connect_error', onConnectionError)
+      socket.disconnect()
+    }
   }, [token, logout])
 
   function login(token: string, user: User) {

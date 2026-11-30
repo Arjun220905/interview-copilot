@@ -18,7 +18,7 @@ router.get(
   async (_, res) => {
     try {
       const interviews =
-        await Interview.find().sort({
+        await Interview.find({ userId: res.locals.userId }).sort({
           createdAt: -1,
         })
 
@@ -45,9 +45,7 @@ router.get(
   async (req, res) => {
     try {
       const interview =
-        await Interview.findById(
-          req.params.id
-        ).lean()
+        await Interview.findOne({ _id: req.params.id, userId: res.locals.userId }).lean()
 
       if (!interview) {
         return res

@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs'
-import jwt from 'jsonwebtoken'
+import { issueToken } from '../middleware/auth.js'
 
 import User from '../models/user.model.js'
 
@@ -18,7 +18,11 @@ export async function register(
       name,
       email,
       password,
-    } = req.body
+    } = req.body ?? {}
+
+    if (typeof email !== 'string' || typeof password !== 'string' || typeof name !== 'string') {
+      return res.status(400).json({ error: 'Name, email and password are required' })
+    }
 
     /*
     ========================================
@@ -69,18 +73,7 @@ export async function register(
     ========================================
     */
 
-    const token = jwt.sign(
-      {
-        userId: user._id,
-      },
-
-      process.env
-        .JWT_SECRET as string,
-
-      {
-        expiresIn: '7d',
-      }
-    )
+    const token = issueToken(String(user._id))
 
     /*
     ========================================
@@ -90,7 +83,7 @@ export async function register(
 
     res.json({
       token,
-      user,
+      user: { _id: user._id, name: user.name, email: user.email },
     })
   } catch (error) {
     console.log(error)
@@ -116,7 +109,11 @@ export async function login(
     const {
       email,
       password,
-    } = req.body
+    } = req.body ?? {}
+
+    if (typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ error: 'Invalid credentials' })
+    }
 
     /*
     ========================================
@@ -161,18 +158,7 @@ export async function login(
     ========================================
     */
 
-    const token = jwt.sign(
-      {
-        userId: user._id,
-      },
-
-      process.env
-        .JWT_SECRET as string,
-
-      {
-        expiresIn: '7d',
-      }
-    )
+    const token = issueToken(String(user._id))
 
     /*
     ========================================
@@ -182,7 +168,7 @@ export async function login(
 
     res.json({
       token,
-      user,
+      user: { _id: user._id, name: user.name, email: user.email },
     })
   } catch (error) {
     console.log(error)

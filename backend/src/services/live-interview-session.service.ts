@@ -66,13 +66,13 @@ PERSIST INTERVIEW WHEN BOT IS CREATED
 export async function createInterviewDocumentForLiveBot(opts: {
   meetingIdBot: string
   meetingUrl?: string | null
-  userId?: mongoose.Types.ObjectId | null
+  userId: string
 }) {
   const {
     meetingIdBot,
     meetingUrl = null,
 
-    userId = null,
+    userId,
   } = opts
 
   const payload: Record<
@@ -80,16 +80,13 @@ export async function createInterviewDocumentForLiveBot(opts: {
     unknown
   > = {
     meetingId: meetingIdBot,
+    userId,
 
     transcripts: [],
 
     suggestions: [],
 
     status: 'live',
-  }
-
-  if (userId) {
-    payload.userId = userId
   }
 
   if (meetingUrl) {

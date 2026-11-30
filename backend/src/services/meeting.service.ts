@@ -1,3 +1,4 @@
+import { callbackURL } from '../middleware/auth.js'
 import axios from 'axios'
 
 /** Optional dev mock data for `socket.handler` smoke tests */
@@ -18,7 +19,7 @@ export async function createMeetingBot(
     throw new Error('PUBLIC_WEBHOOK_URL environment variable is required')
   }
 
-  const webhookUrl = `${publicWebhookUrl}/webhook`
+  const webhookUrl = callbackURL()
 
   try {
     const response = await axios.post(
@@ -28,6 +29,8 @@ export async function createMeetingBot(
 
         bot_name: 'Interview Copilot AI',
 
+        video_required: false,
+        callback_url: webhookUrl,
         live_transcription_required: {
           webhook_url: webhookUrl,
         },
@@ -52,7 +55,7 @@ export async function createMeetingBot(
   } catch (error: any) {
     console.log(
       'MEETSTREAM ERROR:',
-      error.response?.data || error.message
+      error.response?.status ?? error.name
     )
 
     throw error

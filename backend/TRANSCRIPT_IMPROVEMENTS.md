@@ -175,6 +175,7 @@ private readonly MIN_TEXT_LENGTH = 8
 ### Stats Endpoint
 ```
 GET /transcript-stats
+Authorization: Bearer <user token>
 ```
 
 **Response:**

@@ -1,3 +1,4 @@
+import { apiFetch } from '../services/auth.service'
 import {
   BarChart3,
   BrainCircuit,
@@ -94,8 +95,8 @@ export default function LandingPage() {
 
       setLoading(true)
 
-      const response = await fetch(
-        'http://localhost:5000/api/start-session',
+      const response = await apiFetch(
+        'start-session',
         {
           method: 'POST',
           headers: {

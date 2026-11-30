@@ -2,5 +2,6 @@ import { io } from 'socket.io-client'
 
 export const socket = io('http://localhost:5000', {
   transports: ['websocket'],
-  autoConnect: true,
+  autoConnect: false,
+  auth: callback => callback({ token: localStorage.getItem('token') }),
 })

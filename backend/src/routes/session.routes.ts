@@ -1,5 +1,5 @@
-import express from 'express'
-import axios from 'axios'
+import express, { type RequestHandler } from 'express'
+import { createMeetingBot } from '../services/meeting.service.js'
 
 import {
   createInterviewDocumentForLiveBot,
@@ -10,52 +10,12 @@ import { getTranscriptManager } from '../transcript-manager.registry.js'
 
 const router = express.Router()
 
-router.post('/start-session', async (req, res) => {
+export const startSession: RequestHandler = async (req, res) => {
   try {
     const { meetingUrl } = req.body
 
-    // MeetStream is a cloud service — it cannot reach localhost.
-    // PUBLIC_WEBHOOK_URL must be a publicly accessible HTTPS URL (e.g. ngrok tunnel).
-    const publicWebhookUrl = process.env.PUBLIC_WEBHOOK_URL
-
-    if (!publicWebhookUrl) {
-      console.error('❌ PUBLIC_WEBHOOK_URL is not set. MeetStream cannot deliver webhook events to localhost.')
-      return res.status(500).json({ error: 'PUBLIC_WEBHOOK_URL environment variable is required' })
-    }
-
-    const response = await axios.post(
-      'https://api.meetstream.ai/api/v1/bots/create_bot',
-      {
-        meeting_link: meetingUrl,
-
-        bot_name: 'Interview Copilot AI',
-
-        video_required: false,
-
-        live_transcription_required: {
-          webhook_url: `${publicWebhookUrl}/webhook`,
-        },
-
-        recording_config: {
-          transcript: {
-            provider: {
-              meeting_captions: {},
-            },
-          },
-        },
-      },
-      {
-        headers: {
-          Authorization: `Token ${process.env.MEETSTREAM_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-      }
-    )
-
-    const botId =
-      extractBotIdFromMeetStreamPayload(
-        response.data
-      )
+    const data = await createMeetingBot(meetingUrl)
+    const botId = extractBotIdFromMeetStreamPayload(data)
 
     if (!botId) {
       console.error(
@@ -74,6 +34,7 @@ router.post('/start-session', async (req, res) => {
         await createInterviewDocumentForLiveBot(
           {
             meetingIdBot: botId,
+            userId: res.locals.userId,
 
             meetingUrl:
 
@@ -91,7 +52,7 @@ router.post('/start-session', async (req, res) => {
       )
 
       res.json({
-        ...response.data,
+        bot_id: botId,
 
         interviewId:
           String(interviewDoc._id),
@@ -110,12 +71,14 @@ router.post('/start-session', async (req, res) => {
         })
     }
   } catch (error: any) {
-    console.log(error.response?.data || error.message)
+    console.error('MeetStream session creation failed', error.response?.status ?? error.name)
 
     res.status(500).json({
       error: 'Failed to create bot',
     })
   }
-})
+}
+
+router.post('/start-session', startSession)
 
 export default router
