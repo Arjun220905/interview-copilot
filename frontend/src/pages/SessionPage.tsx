@@ -15,7 +15,7 @@ import type { TranscriptMessage } from '../types/transcript'
 import type { CopilotSuggestion } from '../types/copilot'
 import type { SpeechAnalysisEvent, SessionAnalytics } from '../types/speech-analysis'
 import type { ConfidenceUpdate } from '../types/confidence'
-import type { AIQuestionEvent, ResumeMetadata, GeneratedQuestion } from '../types/resume'
+import type { AIQuestionEvent, GeneratedQuestion } from '../types/resume'
 
 export default function SessionPage() {
   const [messages, setMessages] = useState<TranscriptMessage[]>([])
@@ -88,7 +88,7 @@ export default function SessionPage() {
     setAiQuestion(data)
   }, [])
 
-  const handleResumeUpload = useCallback((_metadata: ResumeMetadata, _questions: GeneratedQuestion[]) => {
+  const handleResumeUpload = useCallback(() => {
     setResumeUploaded(true)
   }, [])
 

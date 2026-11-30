@@ -52,16 +52,16 @@ function ResumeUpload({ onUploadComplete }: Props) {
         body: buffer,
       })
 
-      const data: ResumeUploadResponse = await response.json()
-
       if (!response.ok) {
-        throw new Error((data as any).error || 'Upload failed')
+        const body: { error?: string } = await response.json()
+        throw new Error(body.error || 'Upload failed')
       }
 
+      const data: ResumeUploadResponse = await response.json()
       setResult(data)
       onUploadComplete(data.metadata, data.questions)
-    } catch (err: any) {
-      setError(err.message || 'Failed to upload resume')
+    } catch (err) {
+      setError(err instanceof Error && err.message || 'Failed to upload resume')
     } finally {
       setUploading(false)
     }

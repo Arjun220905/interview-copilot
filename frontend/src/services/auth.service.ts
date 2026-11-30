@@ -82,7 +82,7 @@ export function isTokenExpired(token: string): boolean {
     const payload = JSON.parse(atob(token.split('.')[1]))
     const exp = payload.exp * 1000 // Convert to milliseconds
     return Date.now() >= exp
-  } catch (error) {
+  } catch {
     return true
   }
 }
@@ -91,7 +91,7 @@ export function getTokenExpirationTime(token: string): number | null {
   try {
     const payload = JSON.parse(atob(token.split('.')[1]))
     return payload.exp * 1000
-  } catch (error) {
+  } catch {
     return null
   }
 }

@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios'
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { registerUser } from '../services/auth.service'
@@ -28,9 +29,9 @@ export default function RegisterPage() {
       setLoading(true)
       await registerUser({ name, email, password })
       navigate('/login')
-    } catch (error: any) {
+    } catch (error) {
       console.error(error)
-      setError(error.response?.data?.message || 'Registration failed. Please try again.')
+      setError(isAxiosError<{ message?: string }>(error) && error.response?.data?.message || 'Registration failed. Please try again.')
     } finally {
       setLoading(false)
     }

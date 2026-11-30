@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { Calendar, TrendingUp } from 'lucide-react'
 
-interface PerformanceRecord {
+export interface PerformanceRecord {
   id: string
   date: string
   title: string

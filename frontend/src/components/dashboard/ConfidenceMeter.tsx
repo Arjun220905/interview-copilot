@@ -70,7 +70,7 @@ function RadialGauge({ score, color }: { score: number; color: string }) {
 }
 
 // ─── Custom sparkline tooltip ─────────────────────────────────────────────────
-function SparkTooltip({ active, payload }: any) {
+function SparkTooltip({ active, payload }: { active?: boolean; payload?: readonly { value?: number | string }[] }) {
   if (!active || !payload?.length) return null
   return (
     <div className="rounded-lg border border-white/10 bg-black/80 px-2 py-1 text-xs text-white/80">

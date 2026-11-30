@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios'
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { loginUser } from '../services/auth.service'
@@ -26,9 +27,9 @@ export default function LoginPage() {
       
       login(data.token, data.user)
       navigate('/dashboard')
-    } catch (error: any) {
+    } catch (error) {
       console.error(error)
-      setError(error.response?.data?.message || 'Login failed. Please check your credentials.')
+      setError(isAxiosError<{ message?: string }>(error) && error.response?.data?.message || 'Login failed. Please check your credentials.')
     } finally {
       setLoading(false)
     }

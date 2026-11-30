@@ -443,8 +443,8 @@ export default function ReplayPage() {
     [payload]
   )
 
-  const [playbackStep, setPlaybackStep] =
-    useState(0)
+  const [selectedStep, setPlaybackStep] = useState<number | null>(null)
+  const playbackStep = selectedStep ?? events.length
 
   const [playing, setPlaying] =
     useState(false)
@@ -481,6 +481,8 @@ export default function ReplayPage() {
         const data = await getInterview(id)
 
         if (!dead) {
+          setPlaybackStep(null)
+          setPlaying(false)
           setPayload(data)
 
           setLoadError(null)
@@ -506,47 +508,16 @@ export default function ReplayPage() {
   }, [id])
 
   useEffect(() => {
-    setPlaybackStep(events.length)
-
-    setPlaying(false)
-  }, [events.length])
-
-  useEffect(() => {
     if (!playing) return
 
-    if (
-      playbackStep >= events.length
-    ) {
-      setPlaying(false)
+    const timer = window.setTimeout(() => {
+      const next = Math.min(playbackStep + 1, events.length)
+      setPlaybackStep(next)
+      if (next === events.length) setPlaying(false)
+    }, 750)
 
-      return
-    }
-
-    const timer = window.setInterval(
-      () => {
-        setPlaybackStep((s) => {
-          if (
-            s >= events.length
-          ) {
-            setPlaying(false)
-
-            return s
-          }
-
-          return s + 1
-        })
-      },
-
-      750
-    )
-
-    return () =>
-      window.clearInterval(timer)
-  }, [
-    playing,
-    playbackStep,
-    events.length,
-  ])
+    return () => window.clearTimeout(timer)
+  }, [playing, playbackStep, events.length])
 
   const visibleSlice = Math.min(
     playbackStep,

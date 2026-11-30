@@ -119,9 +119,9 @@ export default function LandingPage() {
       */
 
       navigate('/session')
-    } catch (error: any) {
+    } catch (error) {
       console.error(error)
-      setError(error.message || 'Failed to start interview session. Please try again.')
+      setError(error instanceof Error && error.message || 'Failed to start interview session. Please try again.')
     } finally {
       setLoading(false)
     }

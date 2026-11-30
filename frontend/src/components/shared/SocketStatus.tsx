@@ -1,20 +1,27 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { socket } from '../../services/socket'
 
+function subscribeConnection(onChange: () => void) {
+  socket.on('connect', onChange)
+  socket.on('disconnect', onChange)
+  return () => {
+    socket.off('connect', onChange)
+    socket.off('disconnect', onChange)
+  }
+}
+
 export default function SocketStatus() {
-  const [isConnected, setIsConnected] = useState(socket.connected)
-  const [lastEvent, setLastEvent] = useState<string>('')
+  const isConnected = useSyncExternalStore(subscribeConnection, () => socket.connected)
+  const [lastEvent, setLastEvent] = useState(socket.connected ? 'Already connected' : '')
 
   useEffect(() => {
     const onConnect = () => {
       console.log('✅ Socket Connected')
-      setIsConnected(true)
       setLastEvent('Connected')
     }
 
     const onDisconnect = () => {
       console.log('❌ Socket Disconnected')
-      setIsConnected(false)
       setLastEvent('Disconnected')
     }
 
@@ -26,12 +33,6 @@ export default function SocketStatus() {
     socket.on('connect', onConnect)
     socket.on('disconnect', onDisconnect)
     socket.on('connect_error', onConnectError)
-
-    // Check initial connection state
-    if (socket.connected) {
-      setIsConnected(true)
-      setLastEvent('Already connected')
-    }
 
     return () => {
       socket.off('connect', onConnect)

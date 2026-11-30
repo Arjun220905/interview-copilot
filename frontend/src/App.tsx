@@ -1,15 +1,17 @@
+import { lazy } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
-import DashboardPage from './pages/DashboardPage'
 import LandingPage from './pages/LandingPage'
-import SessionPage from './pages/SessionPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import ReportPage from './pages/ReportPage'
-import AnalyticsPage from './pages/AnalyticsPage'
-import ReplayPage from './pages/ReplayPage.tsx'
 
 import ReportsPage from './pages/ReportsPage'
+
+const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'))
+const SessionPage = lazy(() => import('./pages/SessionPage'))
+const ReplayPage = lazy(() => import('./pages/ReplayPage'))
 
 export default function App() {
   return (

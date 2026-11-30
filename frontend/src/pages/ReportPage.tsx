@@ -58,20 +58,19 @@ export default function ReportPage() {
   const [reportLoading, setReportLoading] = useState(false)
 
   useEffect(() => {
-    fetchInterviews()
-  }, [])
-
-  async function fetchInterviews() {
-    try {
-      setLoadingList(true)
-      const data = await getInterviews()
-      setInterviews(data.map(iv => ({ ...iv, reportData: null, reportLoading: false })))
-    } catch {
-      setError('Failed to load interviews')
-    } finally {
-      setLoadingList(false)
+    async function fetchInterviews() {
+      try {
+        const data = await getInterviews()
+        setInterviews(data.map(iv => ({ ...iv, reportData: null, reportLoading: false })))
+      } catch {
+        setError('Failed to load interviews')
+      } finally {
+        setLoadingList(false)
+      }
     }
-  }
+
+    void fetchInterviews()
+  }, [])
 
   async function handleViewReport(id: string) {
     setSelectedId(id)

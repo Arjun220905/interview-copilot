@@ -2,7 +2,7 @@ import { useState, useEffect, memo } from 'react'
 import { BarChart3, MessageSquare, Zap } from 'lucide-react'
 import ScoreChart from './ScoreChart'
 import TrendCard from './TrendCard'
-import PerformanceHistory from './PerformanceHistory'
+import PerformanceHistory, { type PerformanceRecord } from './PerformanceHistory'
 import type { ReportData } from '../../services/report.service'
 import { getInterviews, generateReport } from '../../services/report.service'
 
@@ -16,7 +16,7 @@ function AnalyticsDashboard() {
   const [communicationData, setCommunicationData] = useState<ChartData[]>([])
   const [confidenceData, setConfidenceData] = useState<ChartData[]>([])
   const [technicalData, setTechnicalData] = useState<ChartData[]>([])
-  const [performanceRecords, setPerformanceRecords] = useState<any[]>([])
+  const [performanceRecords, setPerformanceRecords] = useState<PerformanceRecord[]>([])
   const [stats, setStats] = useState({
     totalInterviews: 0,
     avgCommunication: 0,
@@ -28,85 +28,84 @@ function AnalyticsDashboard() {
   })
 
   useEffect(() => {
-    fetchAnalytics()
-  }, [])
+    async function fetchAnalytics() {
+      try {
+        const interviews = await getInterviews()
 
-  async function fetchAnalytics() {
-    try {
-      setLoading(true)
-      const interviews = await getInterviews()
-      
-      if (interviews.length === 0) {
-        setLoading(false)
-        return
-      }
+        if (interviews.length === 0) {
+          setLoading(false)
+          return
+        }
 
-      // Fetch reports for all interviews
-      const reportsPromises = interviews.slice(0, 10).map(interview => 
-        generateReport(interview._id).catch(() => null)
-      )
-      const reports = (await Promise.all(reportsPromises)).filter(Boolean) as ReportData[]
+        // Fetch reports for all interviews
+        const reportsPromises = interviews.slice(0, 10).map(interview =>
+          generateReport(interview._id).catch(() => null)
+        )
+        const reports = (await Promise.all(reportsPromises)).filter(Boolean) as ReportData[]
 
-      if (reports.length === 0) {
-        setLoading(false)
-        return
-      }
+        if (reports.length === 0) {
+          setLoading(false)
+          return
+        }
 
-      // Process chart data
-      const commData: ChartData[] = []
-      const confData: ChartData[] = []
-      const techData: ChartData[] = []
-      const perfRecords: any[] = []
+        // Process chart data
+        const commData: ChartData[] = []
+        const confData: ChartData[] = []
+        const techData: ChartData[] = []
+        const perfRecords: PerformanceRecord[] = []
 
-      reports.forEach((report, index) => {
-        const date = new Date(report.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-        
-        commData.push({ date, score: report.communicationScore })
-        confData.push({ date, score: report.confidenceScore })
-        techData.push({ date, score: report.technicalScore })
+        reports.forEach((report, index) => {
+          const date = new Date(report.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
-        perfRecords.push({
-          id: report._id,
-          date: new Date(report.createdAt).toLocaleDateString(),
-          title: `Interview ${index + 1}`,
-          communicationScore: report.communicationScore,
-          confidenceScore: report.confidenceScore,
-          technicalScore: report.technicalScore,
-          overallScore: Math.round((report.communicationScore + report.confidenceScore + report.technicalScore) / 3)
+          commData.push({ date, score: report.communicationScore })
+          confData.push({ date, score: report.confidenceScore })
+          techData.push({ date, score: report.technicalScore })
+
+          perfRecords.push({
+            id: report._id,
+            date: new Date(report.createdAt).toLocaleDateString(),
+            title: `Interview ${index + 1}`,
+            communicationScore: report.communicationScore,
+            confidenceScore: report.confidenceScore,
+            technicalScore: report.technicalScore,
+            overallScore: Math.round((report.communicationScore + report.confidenceScore + report.technicalScore) / 3)
+          })
         })
-      })
 
-      setCommunicationData(commData)
-      setConfidenceData(confData)
-      setTechnicalData(techData)
-      setPerformanceRecords(perfRecords)
+        setCommunicationData(commData)
+        setConfidenceData(confData)
+        setTechnicalData(techData)
+        setPerformanceRecords(perfRecords)
 
-      // Calculate stats
-      const avgComm = Math.round(commData.reduce((sum, d) => sum + d.score, 0) / commData.length)
-      const avgConf = Math.round(confData.reduce((sum, d) => sum + d.score, 0) / confData.length)
-      const avgTech = Math.round(techData.reduce((sum, d) => sum + d.score, 0) / techData.length)
+        // Calculate stats
+        const avgComm = Math.round(commData.reduce((sum, d) => sum + d.score, 0) / commData.length)
+        const avgConf = Math.round(confData.reduce((sum, d) => sum + d.score, 0) / confData.length)
+        const avgTech = Math.round(techData.reduce((sum, d) => sum + d.score, 0) / techData.length)
 
-      // Calculate trends (compare last vs first)
-      const commTrend = commData.length > 1 ? Math.round(((commData[commData.length - 1].score - commData[0].score) / commData[0].score) * 100) : 0
-      const confTrend = confData.length > 1 ? Math.round(((confData[confData.length - 1].score - confData[0].score) / confData[0].score) * 100) : 0
-      const techTrend = techData.length > 1 ? Math.round(((techData[techData.length - 1].score - techData[0].score) / techData[0].score) * 100) : 0
+        // Calculate trends (compare last vs first)
+        const commTrend = commData.length > 1 ? Math.round(((commData[commData.length - 1].score - commData[0].score) / commData[0].score) * 100) : 0
+        const confTrend = confData.length > 1 ? Math.round(((confData[confData.length - 1].score - confData[0].score) / confData[0].score) * 100) : 0
+        const techTrend = techData.length > 1 ? Math.round(((techData[techData.length - 1].score - techData[0].score) / techData[0].score) * 100) : 0
 
-      setStats({
-        totalInterviews: interviews.length,
-        avgCommunication: avgComm,
-        avgConfidence: avgConf,
-        avgTechnical: avgTech,
-        communicationTrend: commTrend,
-        confidenceTrend: confTrend,
-        technicalTrend: techTrend
-      })
+        setStats({
+          totalInterviews: interviews.length,
+          avgCommunication: avgComm,
+          avgConfidence: avgConf,
+          avgTechnical: avgTech,
+          communicationTrend: commTrend,
+          confidenceTrend: confTrend,
+          technicalTrend: techTrend
+        })
 
-    } catch (error) {
-      console.error('Failed to fetch analytics:', error)
-    } finally {
-      setLoading(false)
+      } catch (error) {
+        console.error('Failed to fetch analytics:', error)
+      } finally {
+        setLoading(false)
+      }
     }
-  }
+
+    void fetchAnalytics()
+  }, [])
 
   if (loading) {
     return (

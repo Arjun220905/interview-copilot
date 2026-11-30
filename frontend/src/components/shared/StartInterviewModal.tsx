@@ -51,9 +51,9 @@ export default function StartInterviewModal({ isOpen, onClose }: StartInterviewM
 
       // Success - redirect to session page
       navigate('/session')
-    } catch (error: any) {
+    } catch (error) {
       console.error('Failed to start session:', error)
-      setError(error.message || 'Failed to start interview session. Please try again.')
+      setError(error instanceof Error && error.message || 'Failed to start interview session. Please try again.')
     } finally {
       setLoading(false)
     }
