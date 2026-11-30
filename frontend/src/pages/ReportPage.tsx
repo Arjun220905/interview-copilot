@@ -87,8 +87,6 @@ export default function ReportPage() {
     }
   }
 
-  const selectedInterview = interviews.find(iv => iv._id === selectedId)
-
   const getRecommendationColor = (rec: string) => {
     const l = rec.toLowerCase()
     if (l.includes('strong')) return 'text-emerald-400'

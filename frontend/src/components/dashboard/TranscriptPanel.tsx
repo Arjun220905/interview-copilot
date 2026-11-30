@@ -9,7 +9,7 @@ interface Props {
 function TranscriptPanel({ messages }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const isUserScrollingRef = useRef(false)
-  const scrollTimeoutRef = useRef<NodeJS.Timeout>()
+  const scrollTimeoutRef = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     if (!isUserScrollingRef.current && scrollRef.current) {

@@ -1,4 +1,3 @@
-import { ArrowLeft } from 'lucide-react'
 import AnalyticsDashboard from '../components/dashboard/AnalyticsDashboard'
 import Navbar from '../components/shared/Navbar'
 
