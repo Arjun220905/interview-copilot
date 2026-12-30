@@ -52,35 +52,27 @@ export interface FillerAnalytics {
   breakdown: FillerBreakdownItem[]
 }
 
-export interface ReplayMetricAverages {
-  confidence: number | null
-  grammar: number | null
-  clarity: number | null
-  communication: number | null
-  technicalDepth: number | null
-  speakingClarity: number | null
-}
-
 export interface ReplayAnalytics {
   transcriptCount: number
   suggestionCount: number
   durationEstimateMs: number
-  averages: ReplayMetricAverages
 }
 
-export interface GrammarAnalyticsRollup {
-  timeline: GrammarMetric[]
-  sessionAverage: number | null
-}
-
-export interface StoredReportShape {
-  communicationScore?: number
-  confidenceScore?: number
-  technicalScore?: number
-  strengths?: string[]
-  weaknesses?: string[]
-  improvementSuggestions?: string[]
-  hiringRecommendation?: string
+// Scores for the candidate's own answers. Null when there was too little to score.
+export interface ReportData {
+  speaker: string | null
+  answerCount: number
+  wordCount: number
+  communicationScore: number | null
+  confidenceScore: number | null
+  technicalScore: number | null
+  grammarScore: number | null
+  clarityScore: number | null
+  confidenceRange: { low: number; high: number } | null
+  fillerCount: number
+  strengths: string[]
+  weaknesses: string[]
+  improvementSuggestions: string[]
 }
 
 export interface InterviewReplayPayload {
@@ -99,12 +91,11 @@ export interface InterviewReplayPayload {
     dominantTone?: string
     history?: Array<{ score: number; timestamp: number }>
   } | null
-  report?: StoredReportShape | null
+  report: ReportData
   confidenceHistory: ConfidenceMetric[]
   grammarHistory: GrammarMetric[]
   clarityHistory: ClarityMetric[]
   fillerTrend: FillerTrendPoint[]
-  grammarAnalytics: GrammarAnalyticsRollup
   fillerAnalytics: FillerAnalytics
   replayMetrics: ReplayAnalytics
 }

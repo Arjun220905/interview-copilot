@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 interface ScoreCardProps {
   title: string
-  score: number
+  score: number | null
   color: string
   delay?: number
 }
@@ -11,6 +11,7 @@ export default function ScoreCard({ title, score, color, delay = 0 }: ScoreCardP
   const [animatedScore, setAnimatedScore] = useState(0)
 
   useEffect(() => {
+    if (score === null) return
     const timeout = setTimeout(() => {
       let current = 0
       const increment = score / 50
@@ -58,7 +59,7 @@ export default function ScoreCard({ title, score, color, delay = 0 }: ScoreCardP
           />
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-3xl font-bold">{animatedScore}</span>
+          <span className="text-3xl font-bold">{score === null ? '–' : animatedScore}</span>
         </div>
       </div>
       <h3 className="mt-4 text-lg font-semibold text-center">{title}</h3>

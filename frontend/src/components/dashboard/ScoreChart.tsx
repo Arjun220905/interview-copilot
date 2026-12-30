@@ -2,7 +2,7 @@ import { memo } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 
 interface ScoreChartProps {
-  data: Array<{ date: string; score: number }>
+  data: Array<{ date: string; score: number | null }>
   color: string
   title: string
 }
@@ -33,7 +33,8 @@ function ScoreChart({ data, color, title }: ScoreChartProps) {
             }}
           />
           <Line 
-            type="linear" 
+            type="linear"
+            connectNulls
             dataKey="score" 
             stroke={color} 
             strokeWidth={2}

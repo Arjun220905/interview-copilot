@@ -1,3 +1,5 @@
+import { generateInterviewReport } from './report.service.js'
+
 /*
 ========================================
 REPLAY ANALYTICS — DERIVED FIELDS FOR
@@ -52,20 +54,10 @@ export interface FillerAnalytics {
   breakdown: Array<{ word: string; count: number }>
 }
 
-export interface ReplayMetricAverages {
-  confidence: number | null
-  grammar: number | null
-  clarity: number | null
-  communication: number | null
-  technicalDepth: number | null
-  speakingClarity: number | null
-}
-
 export interface ReplayMetrics {
   transcriptCount: number
   suggestionCount: number
   durationEstimateMs: number
-  averages: ReplayMetricAverages
 }
 
 function toIso(ts: unknown): string | null {
@@ -75,17 +67,6 @@ function toIso(ts: unknown): string | null {
   } catch {
     return null
   }
-}
-
-function meanRounded(
-  values: number[]
-): number | null {
-  if (!values.length) return null
-
-  return Math.round(
-    values.reduce((a, b) => a + b, 0) /
-      values.length
-  )
 }
 
 function aggregateFillers(
@@ -139,7 +120,8 @@ export function enrichInterviewForReplay(
   interview: Record<
     string,
     unknown
-  >
+  >,
+  accountName?: string | null
 ): Record<string, unknown> {
   const rawTranscripts =
     (interview.transcripts as TranscriptDoc[]) ??
@@ -233,8 +215,17 @@ export function enrichInterviewForReplay(
       })
     )
 
-  const fillerAnalytics =
-    aggregateFillers(transcripts)
+  const report = generateInterviewReport(
+    transcripts,
+    accountName
+  )
+
+  // Fillers belong to the person being scored, not the interviewer.
+  const fillerAnalytics = aggregateFillers(
+    transcripts.filter(
+      (t) => (t.speaker?.trim() || 'Speaker') === report.speaker
+    )
+  )
 
   const first = transcripts[0]
   const last =
@@ -253,92 +244,21 @@ export function enrichInterviewForReplay(
         ).getTime()
       : 0
 
-  const confidenceVals =
-    transcripts
-      .map((t) => t.confidenceScore)
-      .filter(
-        (v): v is number =>
-          typeof v === 'number'
-      )
-
-  const grammarVals =
-    transcripts
-      .map((t) => t.grammarScore)
-      .filter(
-        (v): v is number =>
-          typeof v === 'number'
-      )
-
-  const clarityVals =
-    transcripts
-      .map((t) => t.clarityScore)
-      .filter(
-        (v): v is number =>
-          typeof v === 'number'
-      )
-
-  const avgConf =
-    meanRounded(confidenceVals)
-  const avgGram =
-    meanRounded(grammarVals)
-  const avgClr =
-    meanRounded(clarityVals)
-
-  const communicationScore =
-    avgGram !== null || avgClr !== null
-      ? meanRounded([
-          ...(avgGram !== null ?
-            [avgGram]
-          : []),
-          ...(avgClr !== null ?
-            [avgClr]
-          : []),
-        ])
-      : null
-
-  const technicalDepthScore =
-    avgGram !== null && avgConf !== null
-      ? meanRounded([
-          avgGram,
-          avgConf,
-        ])
-      : (avgGram ?? avgConf ?? null)
-
   const replayMetrics: ReplayMetrics = {
     transcriptCount: transcripts.length,
     suggestionCount: suggestions.length,
     durationEstimateMs,
-    averages: {
-      confidence: avgConf,
-      grammar: avgGram,
-      clarity: avgClr,
-      communication: communicationScore,
-      technicalDepth: technicalDepthScore,
-      speakingClarity: avgClr,
-    },
-  }
-
-  /*
-  ========================================
-  grammarAnalytics — timeline +
-  session rollup for frontend charts
-  ========================================
-  */
-
-  const grammarAnalytics = {
-    timeline: grammarHistory,
-    sessionAverage: avgGram,
   }
 
   return {
     ...interview,
+    report,
     transcripts,
     suggestions,
     confidenceHistory,
     grammarHistory,
     clarityHistory,
     fillerTrend: fillerPerCaption,
-    grammarAnalytics,
     fillerAnalytics,
     replayMetrics,
   }

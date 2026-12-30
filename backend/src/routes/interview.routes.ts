@@ -1,6 +1,8 @@
 import express from 'express'
 
 import Interview from '../models/interview.model.js'
+import User from '../models/user.model.js'
+import { generateInterviewReport } from '../services/report.service.js'
 import {
   enrichInterviewForReplay,
 } from '../services/replay-analytics.service.js'
@@ -17,12 +19,18 @@ router.get(
   '/',
   async (_, res) => {
     try {
-      const interviews =
-        await Interview.find({ userId: res.locals.userId }).sort({
-          createdAt: -1,
-        })
+      const [interviews, user] = await Promise.all([
+        Interview.find({ userId: res.locals.userId }).sort({ createdAt: -1 }).lean(),
+        User.findById(res.locals.userId),
+      ])
 
-      res.json(interviews)
+      // Scored on read, so sessions saved with older reports show current scores.
+      res.json(
+        interviews.map((interview) => ({
+          ...interview,
+          report: generateInterviewReport(interview.transcripts, user?.name),
+        }))
+      )
     } catch (error) {
       console.log(error)
 
@@ -55,12 +63,15 @@ router.get(
           })
       }
 
+      const user = await User.findById(res.locals.userId)
+
       const payload =
         enrichInterviewForReplay(
           interview as Record<
             string,
             unknown
-          >
+          >,
+        user?.name
         )
 
       res.json(payload)

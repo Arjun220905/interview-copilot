@@ -40,41 +40,6 @@ function formatDuration(
   return mins > 0 ? `${mins} min` : '< 1 min'
 }
 
-function totalFillers(
-  transcripts?: Interview['transcripts']
-) {
-  if (!transcripts?.length) return 0
-
-  return transcripts.reduce(
-    (sum, t) => sum + (t.fillerCount ?? 0),
-
-    0
-  )
-}
-
-function avgScore(
-  transcripts: Interview['transcripts'],
-  key:
-    | 'grammarScore'
-    | 'confidenceScore'
-) {
-  if (!transcripts?.length) return null
-
-  const vals = transcripts
-    .map((t) => t[key])
-    .filter(
-      (v): v is number =>
-        v !== null && v !== undefined
-    )
-
-  if (!vals.length) return null
-
-  return Math.round(
-    vals.reduce((a, b) => a + b, 0) /
-      vals.length
-  )
-}
-
 const COLUMNS = ['Length', 'Captions', 'Confidence', 'Grammar', 'Fillers']
 
 export default function ReportsPage() {
@@ -117,13 +82,13 @@ export default function ReportsPage() {
         {interviews.length > 0 && (
           <ul className="mt-6 divide-y divide-line rounded-lg bg-surface">
             {interviews.map((interview) => {
-              const confidence = interview.confidenceSummary
+              const { report } = interview
               const values = [
                 formatDuration(interview.transcripts),
                 interview.transcripts?.length ?? 0,
-                confidence?.averageConfidence ?? avgScore(interview.transcripts, 'confidenceScore') ?? '–',
-                avgScore(interview.transcripts, 'grammarScore') ?? '–',
-                totalFillers(interview.transcripts),
+                report.confidenceScore ?? '–',
+                report.grammarScore ?? '–',
+                report.fillerCount,
               ]
               return (
                 <li key={interview._id}>
@@ -131,7 +96,7 @@ export default function ReportsPage() {
                     <span>
                       <span className="block font-semibold">{formatDate(interview.createdAt)}</span>
                       <span className="block text-sm text-muted">
-                        {confidence ? `Confidence from ${confidence.lowestConfidence} to ${confidence.peakConfidence}` : interview.status ?? 'Not scored'}
+                        {report.confidenceRange ? `Confidence from ${report.confidenceRange.low} to ${report.confidenceRange.high}` : 'Too short to score'}
                       </span>
                     </span>
                     <span className="grid grid-cols-3 gap-3 sm:grid-cols-5">

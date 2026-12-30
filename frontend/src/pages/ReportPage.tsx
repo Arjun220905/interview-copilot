@@ -4,12 +4,8 @@ import { getInterviews, generateReport } from '../services/report.service'
 import type { Interview, ReportData } from '../services/report.service'
 import Navbar from '../components/shared/Navbar'
 import ScoreCard from '../components/shared/ScoreCard'
-import { Play, FileText, Calendar, MessageSquare, Zap, BarChart3, ChevronRight, AlertCircle } from 'lucide-react'
-
-interface InterviewWithReport extends Interview {
-  reportData?: ReportData | null
-  reportLoading?: boolean
-}
+import { scoreBasis } from '../lib/score-basis'
+import { Play, FileText, Calendar, MessageSquare, BarChart3, ChevronRight, AlertCircle } from 'lucide-react'
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-US', {
@@ -27,18 +23,6 @@ function formatDuration(transcripts?: Interview['transcripts']) {
   return mins > 0 ? `${mins} min` : '< 1 min'
 }
 
-function avgScore(transcripts: Interview['transcripts'], key: 'grammarScore' | 'clarityScore' | 'confidenceScore') {
-  if (!transcripts?.length) return null
-  const vals = transcripts.map(t => t[key]).filter((v): v is number => v !== null && v !== undefined)
-  if (!vals.length) return null
-  return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length)
-}
-
-function totalFillers(transcripts: Interview['transcripts']) {
-  if (!transcripts?.length) return 0
-  return transcripts.reduce((sum, t) => sum + (t.fillerCount ?? 0), 0)
-}
-
 function StatPill({ label, value, color }: { label: string; value: string | number; color: string }) {
   return (
     <div className="flex flex-col items-center rounded-lg bg-wash border border-line px-3 py-2 min-w-[64px]">
@@ -50,7 +34,7 @@ function StatPill({ label, value, color }: { label: string; value: string | numb
 
 export default function ReportPage() {
   const navigate = useNavigate()
-  const [interviews, setInterviews] = useState<InterviewWithReport[]>([])
+  const [interviews, setInterviews] = useState<Interview[]>([])
   const [loadingList, setLoadingList] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -61,7 +45,7 @@ export default function ReportPage() {
     async function fetchInterviews() {
       try {
         const data = await getInterviews()
-        setInterviews(data.map(iv => ({ ...iv, reportData: null, reportLoading: false })))
+        setInterviews(data)
       } catch {
         setError('Failed to load interviews')
       } finally {
@@ -84,13 +68,6 @@ export default function ReportPage() {
     } finally {
       setReportLoading(false)
     }
-  }
-
-  const getRecommendationColor = (rec: string) => {
-    const l = rec.toLowerCase()
-    if (l.includes('strong')) return 'text-accent'
-    if (l.includes('not')) return 'text-bad'
-    return 'text-warn'
   }
 
   return (
@@ -164,10 +141,7 @@ export default function ReportPage() {
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
               {interviews.map((iv, idx) => {
-                const confAvg = iv.confidenceSummary?.averageConfidence ?? avgScore(iv.transcripts, 'confidenceScore')
-                const grammarAvg = avgScore(iv.transcripts, 'grammarScore')
-                const clarityAvg = avgScore(iv.transcripts, 'clarityScore')
-                const fillers = totalFillers(iv.transcripts)
+                const { report } = iv
                 const duration = formatDuration(iv.transcripts)
                 const transcriptCount = iv.transcripts?.length ?? 0
                 const isSelected = selectedId === iv._id
@@ -197,20 +171,13 @@ export default function ReportPage() {
 
                     {/* Stat pills */}
                     <div className="flex flex-wrap gap-2">
-                      <StatPill label="Confidence" value={confAvg ?? '—'} color="text-accent" />
-                      <StatPill label="Grammar" value={grammarAvg ?? '—'} color="text-accent" />
-                      <StatPill label="Clarity" value={clarityAvg ?? '—'} color="text-accent" />
-                      <StatPill label="Fillers" value={fillers} color={fillers > 5 ? 'text-warn' : 'text-accent'} />
+                      <StatPill label="Confidence" value={report.confidenceScore ?? '—'} color="text-accent" />
+                      <StatPill label="Grammar" value={report.grammarScore ?? '—'} color="text-accent" />
+                      <StatPill label="Clarity" value={report.clarityScore ?? '—'} color="text-accent" />
+                      <StatPill label="Fillers" value={report.fillerCount} color={report.fillerCount > 5 ? 'text-warn' : 'text-accent'} />
                       <StatPill label="Duration" value={duration} color="text-muted" />
                       <StatPill label="Captions" value={transcriptCount} color="text-muted" />
                     </div>
-
-                    {/* Confidence tone badge */}
-                    {iv.confidenceSummary?.dominantTone && (
-                      <div className="text-xs text-muted">
-                        Dominant tone: <span className="text-muted font-medium capitalize">{iv.confidenceSummary.dominantTone}</span>
-                      </div>
-                    )}
 
                     {/* Action buttons */}
                     <div className="flex gap-2 mt-auto pt-2">
@@ -247,7 +214,7 @@ export default function ReportPage() {
                 {reportLoading && (
                   <div className="flex flex-col items-center py-16">
                     <div className="w-12 h-12 border-4 border-accent border-t-transparent rounded-full animate-spin" />
-                    <p className="mt-4 text-muted text-sm">Generating AI report...</p>
+                    <p className="mt-4 text-muted text-sm">Scoring your answers…</p>
                   </div>
                 )}
 
@@ -257,64 +224,64 @@ export default function ReportPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                       <ScoreCard title="Communication" score={fullReport.communicationScore} color="var(--color-accent)" delay={0} />
                       <ScoreCard title="Confidence" score={fullReport.confidenceScore} color="var(--color-accent)" delay={100} />
-                      <ScoreCard title="Technical Skills" score={fullReport.technicalScore} color="var(--color-accent)" delay={200} />
+                      <ScoreCard title="Technical detail" score={fullReport.technicalScore} color="var(--color-accent)" delay={200} />
                     </div>
 
-                    {/* Hiring recommendation */}
-                    <div className="rounded-lg border border-line bg-wash p-6">
-                      <div className="flex items-center gap-3 mb-2">
-                        <Zap className="w-5 h-5 text-warn" />
-                        <h3 className="font-semibold">Hiring Recommendation</h3>
-                      </div>
-                      <p className={`text-xl font-bold ${getRecommendationColor(fullReport.hiringRecommendation)}`}>
-                        {fullReport.hiringRecommendation}
-                      </p>
-                    </div>
+                    <p className="text-sm text-muted">
+                      {scoreBasis(fullReport)}
+                      {fullReport.technicalScore !== null && ' Technical detail counts the technology you named, the reasons you gave and the results you measured. It does not check whether an answer is correct.'}
+                    </p>
 
                     {/* Strengths / Weaknesses */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                      <div className="rounded-lg border border-accent bg-accent-soft p-6">
-                        <div className="flex items-center gap-2 mb-4">
-                          <MessageSquare className="w-4 h-4 text-accent" />
-                          <h3 className="font-semibold text-accent">Strengths</h3>
+                    <div className="grid grid-cols-1 lg:auto-cols-fr lg:grid-flow-col gap-6">
+                      {fullReport.strengths.length > 0 && (
+                        <div className="rounded-lg border border-accent bg-accent-soft p-6">
+                          <div className="flex items-center gap-2 mb-4">
+                            <MessageSquare className="w-4 h-4 text-accent" />
+                            <h3 className="font-semibold text-accent">Strengths</h3>
+                          </div>
+                          <ul className="space-y-2">
+                            {fullReport.strengths.map((s, i) => (
+                              <li key={i} className="flex items-start gap-2 text-sm text-muted">
+                                <span className="text-accent mt-0.5">•</span>{s}
+                              </li>
+                            ))}
+                          </ul>
                         </div>
-                        <ul className="space-y-2">
-                          {fullReport.strengths.map((s, i) => (
-                            <li key={i} className="flex items-start gap-2 text-sm text-muted">
-                              <span className="text-accent mt-0.5">•</span>{s}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div className="rounded-lg border border-bad bg-bad-soft p-6">
-                        <div className="flex items-center gap-2 mb-4">
-                          <BarChart3 className="w-4 h-4 text-bad" />
-                          <h3 className="font-semibold text-bad">Areas for Improvement</h3>
+                      )}
+                      {fullReport.weaknesses.length > 0 && (
+                        <div className="rounded-lg border border-bad bg-bad-soft p-6">
+                          <div className="flex items-center gap-2 mb-4">
+                            <BarChart3 className="w-4 h-4 text-bad" />
+                            <h3 className="font-semibold text-bad">Areas for Improvement</h3>
+                          </div>
+                          <ul className="space-y-2">
+                            {fullReport.weaknesses.map((w, i) => (
+                              <li key={i} className="flex items-start gap-2 text-sm text-muted">
+                                <span className="text-bad mt-0.5">•</span>{w}
+                              </li>
+                            ))}
+                          </ul>
                         </div>
-                        <ul className="space-y-2">
-                          {fullReport.weaknesses.map((w, i) => (
-                            <li key={i} className="flex items-start gap-2 text-sm text-muted">
-                              <span className="text-bad mt-0.5">•</span>{w}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                      )}
                     </div>
 
                     {/* Improvement suggestions */}
-                    <div className="rounded-lg border border-accent bg-accent-soft p-6">
-                      <div className="flex items-center gap-2 mb-4">
-                        <ChevronRight className="w-4 h-4 text-accent" />
-                        <h3 className="font-semibold text-accent">Improvement Suggestions</h3>
+                    {fullReport.improvementSuggestions.length > 0 && (
+                      <div className="rounded-lg border border-accent bg-accent-soft p-6">
+                        <div className="flex items-center gap-2 mb-4">
+                          <ChevronRight className="w-4 h-4 text-accent" />
+                          <h3 className="font-semibold text-accent">Improvement Suggestions</h3>
+                        </div>
+                        <ol className="space-y-2">
+                          {fullReport.improvementSuggestions.map((s, i) => (
+                            <li key={i} className="flex items-start gap-3 text-sm text-muted">
+                              <span className="text-accent font-mono shrink-0">{i + 1}.</span>{s}
+                            </li>
+                          ))}
+                        </ol>
                       </div>
-                      <ol className="space-y-2">
-                        {fullReport.improvementSuggestions.map((s, i) => (
-                          <li key={i} className="flex items-start gap-3 text-sm text-muted">
-                            <span className="text-accent font-mono shrink-0">{i + 1}.</span>{s}
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
+                    )}
 
                     {/* Open replay CTA */}
                     <div className="flex justify-end">
