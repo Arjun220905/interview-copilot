@@ -1,4 +1,24 @@
 @import "tailwindcss";
+@import "@fontsource-variable/schibsted-grotesk";
+
+/* One palette for the whole app. Components use these names, never raw colours. */
+@theme {
+  --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --color-paper: #f3f5f4;
+  --color-surface: #ffffff;
+  --color-wash: #eaefec;
+  --color-line: #d8dfdb;
+  --color-ink: #17211d;
+  --color-muted: #56645d;
+  --color-accent: #17694b;
+  --color-accent-strong: #10523a;
+  --color-accent-soft: #dcece4;
+  --color-mark: #ffe08a;
+  --color-warn: #865800;
+  --color-warn-soft: #fff1c9;
+  --color-bad: #a9372a;
+  --color-bad-soft: #fae6e2;
+}
 
 html,
 body,
@@ -8,56 +28,39 @@ body,
 
 body {
   margin: 0;
-  background-color: #0a0a0a;
-  color: white;
-  font-family: Inter, sans-serif;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+button:not(:disabled),
+summary {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
-.animate-fadeIn {
-  animation: fadeIn 0.5s ease-out;
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateX(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
+.animate-fadeIn,
 .animate-slideIn {
-  animation: slideIn 0.3s ease-out;
+  animation: fadeIn 0.2s ease-out;
 }
 
-/* Custom scrollbar for transcript panel */
-.overflow-y-auto::-webkit-scrollbar {
-  width: 6px;
-}
-
-.overflow-y-auto::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 3px;
-}
-
-.overflow-y-auto::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 3px;
-}
-
-.overflow-y-auto::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

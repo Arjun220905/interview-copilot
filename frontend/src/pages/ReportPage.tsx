@@ -41,9 +41,9 @@ function totalFillers(transcripts: Interview['transcripts']) {
 
 function StatPill({ label, value, color }: { label: string; value: string | number; color: string }) {
   return (
-    <div className="flex flex-col items-center rounded-lg bg-white/5 border border-white/8 px-3 py-2 min-w-[64px]">
+    <div className="flex flex-col items-center rounded-lg bg-wash border border-line px-3 py-2 min-w-[64px]">
       <span className={`text-sm font-semibold ${color}`}>{value}</span>
-      <span className="text-[10px] text-white/40 mt-0.5 whitespace-nowrap">{label}</span>
+      <span className="text-xs text-muted mt-0.5 whitespace-nowrap">{label}</span>
     </div>
   )
 }
@@ -88,39 +88,39 @@ export default function ReportPage() {
 
   const getRecommendationColor = (rec: string) => {
     const l = rec.toLowerCase()
-    if (l.includes('strong')) return 'text-emerald-400'
-    if (l.includes('not')) return 'text-red-400'
-    return 'text-amber-400'
+    if (l.includes('strong')) return 'text-accent'
+    if (l.includes('not')) return 'text-bad'
+    return 'text-warn'
   }
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-paper text-ink">
       <Navbar />
 
       {/* Page header */}
-      <div className="border-b border-white/10 bg-neutral-950">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex items-center justify-between">
+      <div className="border-b border-line bg-paper">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold">Interview Reports</h1>
-            <p className="text-neutral-400 mt-1">Review performance analytics and open full replay</p>
+            <p className="text-muted mt-1">Review performance analytics and open full replay</p>
           </div>
           <button
             onClick={() => navigate('/session')}
-            className="px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-sm transition-colors"
+            className="px-4 py-2 rounded-lg bg-accent text-white hover:bg-accent-strong text-sm transition-colors"
           >
             + New Session
           </button>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
 
         {/* Error banner */}
         {error && (
-          <div className="flex items-center gap-3 rounded-lg bg-red-500/10 border border-red-500/20 px-4 py-3">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-            <p className="text-sm text-red-400">{error}</p>
-            <button onClick={() => setError(null)} className="ml-auto text-red-400/60 hover:text-red-400 text-xs">Dismiss</button>
+          <div className="flex items-center gap-3 rounded-lg bg-bad-soft border border-bad px-4 py-3">
+            <AlertCircle className="w-4 h-4 text-bad shrink-0" />
+            <p className="text-sm text-bad">{error}</p>
+            <button onClick={() => setError(null)} className="ml-auto text-bad hover:text-bad text-xs">Dismiss</button>
           </div>
         )}
 
@@ -128,13 +128,13 @@ export default function ReportPage() {
         {loadingList && (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             {[1, 2, 3].map(i => (
-              <div key={i} className="rounded-2xl border border-white/10 bg-neutral-900 p-6 animate-pulse space-y-4">
-                <div className="h-4 bg-neutral-800 rounded w-2/3" />
-                <div className="h-3 bg-neutral-800 rounded w-1/3" />
+              <div key={i} className="rounded-lg border border-line bg-surface p-6 animate-pulse space-y-4">
+                <div className="h-4 bg-wash rounded w-2/3" />
+                <div className="h-3 bg-wash rounded w-1/3" />
                 <div className="flex gap-2 mt-4">
-                  {[1, 2, 3, 4].map(j => <div key={j} className="h-10 w-16 bg-neutral-800 rounded-lg" />)}
+                  {[1, 2, 3, 4].map(j => <div key={j} className="h-10 w-16 bg-wash rounded-lg" />)}
                 </div>
-                <div className="h-9 bg-neutral-800 rounded-lg mt-2" />
+                <div className="h-9 bg-wash rounded-lg mt-2" />
               </div>
             ))}
           </div>
@@ -143,16 +143,16 @@ export default function ReportPage() {
         {/* Empty state */}
         {!loadingList && interviews.length === 0 && (
           <div className="flex flex-col items-center justify-center py-24 text-center">
-            <div className="w-20 h-20 rounded-2xl bg-white/5 flex items-center justify-center mb-5">
-              <FileText className="w-10 h-10 text-white/20" />
+            <div className="w-20 h-20 rounded-lg bg-wash flex items-center justify-center mb-5">
+              <FileText className="w-10 h-10 text-muted" />
             </div>
             <h2 className="text-xl font-semibold mb-2">No interview replays available yet</h2>
-            <p className="text-white/40 text-sm max-w-sm mb-6">
+            <p className="text-muted text-sm max-w-sm mb-6">
               Complete an interview session to generate analytics and unlock the full replay experience.
             </p>
             <button
               onClick={() => navigate('/session')}
-              className="px-6 py-2.5 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-sm transition-colors"
+              className="px-6 py-2.5 rounded-lg bg-accent text-white hover:bg-accent-strong text-sm transition-colors"
             >
               Start Your First Interview
             </button>
@@ -175,21 +175,21 @@ export default function ReportPage() {
                 return (
                   <div
                     key={iv._id}
-                    className={`rounded-2xl border bg-neutral-900 p-6 flex flex-col gap-4 transition-all hover:border-white/20 ${
-                      isSelected ? 'border-indigo-500/50 ring-1 ring-indigo-500/20' : 'border-white/10'
+                    className={`rounded-lg border bg-surface p-6 flex flex-col gap-4 transition-all hover:border-line ${
+                      isSelected ? 'border-accent' : 'border-line'
                     }`}
                   >
                     {/* Card header */}
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <h3 className="font-semibold text-white">Interview {idx + 1}</h3>
-                        <div className="flex items-center gap-1.5 mt-1 text-xs text-white/40">
+                        <h3 className="font-semibold text-ink">Interview {idx + 1}</h3>
+                        <div className="flex items-center gap-1.5 mt-1 text-xs text-muted">
                           <Calendar className="w-3 h-3" />
                           {formatDate(iv.createdAt)}
                         </div>
                       </div>
                       {iv.resumeMetadata && (
-                        <span className="rounded-full border border-cyan-500/20 bg-cyan-500/10 px-2 py-0.5 text-[10px] text-cyan-300 shrink-0">
+                        <span className="rounded-full border border-accent bg-accent-soft px-2 py-0.5 text-xs text-accent shrink-0">
                           Resume-Aware
                         </span>
                       )}
@@ -197,18 +197,18 @@ export default function ReportPage() {
 
                     {/* Stat pills */}
                     <div className="flex flex-wrap gap-2">
-                      <StatPill label="Confidence" value={confAvg ?? '—'} color="text-cyan-400" />
-                      <StatPill label="Grammar" value={grammarAvg ?? '—'} color="text-indigo-400" />
-                      <StatPill label="Clarity" value={clarityAvg ?? '—'} color="text-purple-400" />
-                      <StatPill label="Fillers" value={fillers} color={fillers > 5 ? 'text-amber-400' : 'text-emerald-400'} />
-                      <StatPill label="Duration" value={duration} color="text-white/60" />
-                      <StatPill label="Captions" value={transcriptCount} color="text-white/60" />
+                      <StatPill label="Confidence" value={confAvg ?? '—'} color="text-accent" />
+                      <StatPill label="Grammar" value={grammarAvg ?? '—'} color="text-accent" />
+                      <StatPill label="Clarity" value={clarityAvg ?? '—'} color="text-accent" />
+                      <StatPill label="Fillers" value={fillers} color={fillers > 5 ? 'text-warn' : 'text-accent'} />
+                      <StatPill label="Duration" value={duration} color="text-muted" />
+                      <StatPill label="Captions" value={transcriptCount} color="text-muted" />
                     </div>
 
                     {/* Confidence tone badge */}
                     {iv.confidenceSummary?.dominantTone && (
-                      <div className="text-xs text-white/40">
-                        Dominant tone: <span className="text-white/70 font-medium capitalize">{iv.confidenceSummary.dominantTone}</span>
+                      <div className="text-xs text-muted">
+                        Dominant tone: <span className="text-muted font-medium capitalize">{iv.confidenceSummary.dominantTone}</span>
                       </div>
                     )}
 
@@ -216,14 +216,14 @@ export default function ReportPage() {
                     <div className="flex gap-2 mt-auto pt-2">
                       <button
                         onClick={() => navigate(`/replay/${iv._id}`)}
-                        className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-indigo-500/20 border border-indigo-500/30 hover:bg-indigo-500/30 px-3 py-2.5 text-sm text-indigo-300 transition-colors"
+                        className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-accent-soft border border-accent hover:bg-accent-soft px-3 py-2.5 text-sm text-accent transition-colors"
                       >
                         <Play className="w-3.5 h-3.5" />
                         Open Replay
                       </button>
                       <button
                         onClick={() => handleViewReport(iv._id)}
-                        className="flex items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-3 py-2.5 text-sm text-white/60 transition-colors"
+                        className="flex items-center justify-center gap-1.5 rounded-lg border border-line bg-wash hover:bg-wash px-3 py-2.5 text-sm text-muted transition-colors"
                       >
                         <FileText className="w-3.5 h-3.5" />
                         Report
@@ -236,18 +236,18 @@ export default function ReportPage() {
 
             {/* Inline report panel */}
             {selectedId && (
-              <div className="rounded-2xl border border-white/10 bg-neutral-950 p-8 space-y-8">
+              <div className="rounded-lg border border-line bg-paper p-8 space-y-8">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-bold">AI Report — Interview {interviews.findIndex(iv => iv._id === selectedId) + 1}</h2>
-                  <button onClick={() => { setSelectedId(null); setFullReport(null) }} className="text-white/40 hover:text-white/70 text-sm transition-colors">
+                  <h2 className="text-2xl font-bold">Report for Interview {interviews.findIndex(iv => iv._id === selectedId) + 1}</h2>
+                  <button onClick={() => { setSelectedId(null); setFullReport(null) }} className="text-muted hover:text-muted text-sm transition-colors">
                     Close ✕
                   </button>
                 </div>
 
                 {reportLoading && (
                   <div className="flex flex-col items-center py-16">
-                    <div className="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-                    <p className="mt-4 text-white/40 text-sm">Generating AI report...</p>
+                    <div className="w-12 h-12 border-4 border-accent border-t-transparent rounded-full animate-spin" />
+                    <p className="mt-4 text-muted text-sm">Generating AI report...</p>
                   </div>
                 )}
 
@@ -255,15 +255,15 @@ export default function ReportPage() {
                   <>
                     {/* Score cards */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                      <ScoreCard title="Communication" score={fullReport.communicationScore} color="#8b5cf6" delay={0} />
-                      <ScoreCard title="Confidence" score={fullReport.confidenceScore} color="#06b6d4" delay={100} />
-                      <ScoreCard title="Technical Skills" score={fullReport.technicalScore} color="#10b981" delay={200} />
+                      <ScoreCard title="Communication" score={fullReport.communicationScore} color="var(--color-accent)" delay={0} />
+                      <ScoreCard title="Confidence" score={fullReport.confidenceScore} color="var(--color-accent)" delay={100} />
+                      <ScoreCard title="Technical Skills" score={fullReport.technicalScore} color="var(--color-accent)" delay={200} />
                     </div>
 
                     {/* Hiring recommendation */}
-                    <div className="rounded-xl border border-white/10 bg-white/5 p-6">
+                    <div className="rounded-lg border border-line bg-wash p-6">
                       <div className="flex items-center gap-3 mb-2">
-                        <Zap className="w-5 h-5 text-amber-400" />
+                        <Zap className="w-5 h-5 text-warn" />
                         <h3 className="font-semibold">Hiring Recommendation</h3>
                       </div>
                       <p className={`text-xl font-bold ${getRecommendationColor(fullReport.hiringRecommendation)}`}>
@@ -273,28 +273,28 @@ export default function ReportPage() {
 
                     {/* Strengths / Weaknesses */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                      <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-6">
+                      <div className="rounded-lg border border-accent bg-accent-soft p-6">
                         <div className="flex items-center gap-2 mb-4">
-                          <MessageSquare className="w-4 h-4 text-emerald-400" />
-                          <h3 className="font-semibold text-emerald-300">Strengths</h3>
+                          <MessageSquare className="w-4 h-4 text-accent" />
+                          <h3 className="font-semibold text-accent">Strengths</h3>
                         </div>
                         <ul className="space-y-2">
                           {fullReport.strengths.map((s, i) => (
-                            <li key={i} className="flex items-start gap-2 text-sm text-white/70">
-                              <span className="text-emerald-400 mt-0.5">•</span>{s}
+                            <li key={i} className="flex items-start gap-2 text-sm text-muted">
+                              <span className="text-accent mt-0.5">•</span>{s}
                             </li>
                           ))}
                         </ul>
                       </div>
-                      <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-6">
+                      <div className="rounded-lg border border-bad bg-bad-soft p-6">
                         <div className="flex items-center gap-2 mb-4">
-                          <BarChart3 className="w-4 h-4 text-red-400" />
-                          <h3 className="font-semibold text-red-300">Areas for Improvement</h3>
+                          <BarChart3 className="w-4 h-4 text-bad" />
+                          <h3 className="font-semibold text-bad">Areas for Improvement</h3>
                         </div>
                         <ul className="space-y-2">
                           {fullReport.weaknesses.map((w, i) => (
-                            <li key={i} className="flex items-start gap-2 text-sm text-white/70">
-                              <span className="text-red-400 mt-0.5">•</span>{w}
+                            <li key={i} className="flex items-start gap-2 text-sm text-muted">
+                              <span className="text-bad mt-0.5">•</span>{w}
                             </li>
                           ))}
                         </ul>
@@ -302,15 +302,15 @@ export default function ReportPage() {
                     </div>
 
                     {/* Improvement suggestions */}
-                    <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 p-6">
+                    <div className="rounded-lg border border-accent bg-accent-soft p-6">
                       <div className="flex items-center gap-2 mb-4">
-                        <ChevronRight className="w-4 h-4 text-indigo-400" />
-                        <h3 className="font-semibold text-indigo-300">Improvement Suggestions</h3>
+                        <ChevronRight className="w-4 h-4 text-accent" />
+                        <h3 className="font-semibold text-accent">Improvement Suggestions</h3>
                       </div>
                       <ol className="space-y-2">
                         {fullReport.improvementSuggestions.map((s, i) => (
-                          <li key={i} className="flex items-start gap-3 text-sm text-white/70">
-                            <span className="text-indigo-400 font-mono shrink-0">{i + 1}.</span>{s}
+                          <li key={i} className="flex items-start gap-3 text-sm text-muted">
+                            <span className="text-accent font-mono shrink-0">{i + 1}.</span>{s}
                           </li>
                         ))}
                       </ol>
@@ -320,7 +320,7 @@ export default function ReportPage() {
                     <div className="flex justify-end">
                       <button
                         onClick={() => navigate(`/replay/${selectedId}`)}
-                        className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-sm font-medium transition-all"
+                        className="flex items-center gap-2 px-6 py-3 rounded-lg bg-accent text-white hover:bg-accent-strong text-sm font-medium transition-all"
                       >
                         <Play className="w-4 h-4" />
                         Open Full Replay

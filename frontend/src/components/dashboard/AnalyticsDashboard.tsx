@@ -1,5 +1,4 @@
 import { useState, useEffect, memo } from 'react'
-import { BarChart3, MessageSquare, Zap } from 'lucide-react'
 import ScoreChart from './ScoreChart'
 import TrendCard from './TrendCard'
 import PerformanceHistory, { type PerformanceRecord } from './PerformanceHistory'
@@ -38,8 +37,10 @@ function AnalyticsDashboard() {
         }
 
         // Fetch reports for all interviews
-        const reportsPromises = interviews.slice(0, 10).map(interview =>
-          generateReport(interview._id).catch(() => null)
+        // The API returns the newest session first; charts and trends read oldest to newest.
+        const recent = interviews.slice(0, 10).reverse()
+        const reportsPromises = recent.map(interview =>
+          generateReport(interview._id).then(report => ({ ...report, createdAt: interview.createdAt })).catch(() => null)
         )
         const reports = (await Promise.all(reportsPromises)).filter(Boolean) as ReportData[]
 
@@ -112,16 +113,16 @@ function AnalyticsDashboard() {
       <div className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-neutral-900 border border-white/10 rounded-2xl p-6 animate-pulse">
-              <div className="h-4 bg-neutral-800 rounded w-1/2 mb-4"></div>
-              <div className="h-8 bg-neutral-800 rounded w-1/3"></div>
+            <div key={i} className="bg-surface border border-line rounded-lg p-6 animate-pulse">
+              <div className="h-4 bg-wash rounded w-1/2 mb-4"></div>
+              <div className="h-8 bg-wash rounded w-1/3"></div>
             </div>
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-neutral-900 border border-white/10 rounded-2xl p-6 animate-pulse">
-              <div className="h-48 bg-neutral-800 rounded"></div>
+            <div key={i} className="bg-surface border border-line rounded-lg p-6 animate-pulse">
+              <div className="h-48 bg-wash rounded"></div>
             </div>
           ))}
         </div>
@@ -131,12 +132,10 @@ function AnalyticsDashboard() {
 
   if (stats.totalInterviews === 0) {
     return (
-      <div className="bg-neutral-900 border border-white/10 rounded-2xl p-12 text-center">
-        <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mx-auto mb-4">
-          <BarChart3 className="w-10 h-10 text-white/40" />
-        </div>
-        <h3 className="text-xl font-semibold mb-2">No Analytics Yet</h3>
-        <p className="text-white/60 mb-6">Complete your first interview to see performance analytics</p>
+      <div className="bg-surface border border-line rounded-lg p-8">
+        
+        <h3 className="text-xl font-semibold mb-2">No sessions yet</h3>
+        <p className="text-muted mb-6">Your scores appear here after your first interview.</p>
       </div>
     )
   }
@@ -146,46 +145,40 @@ function AnalyticsDashboard() {
       {/* Trend Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <TrendCard
-          title="Avg Communication"
+          title="Communication"
           value={stats.avgCommunication}
           trend={stats.communicationTrend}
-          color="cyan"
-          icon={<MessageSquare className="w-6 h-6" />}
         />
         <TrendCard
-          title="Avg Confidence"
+          title="Confidence"
           value={stats.avgConfidence}
           trend={stats.confidenceTrend}
-          color="purple"
-          icon={<Zap className="w-6 h-6" />}
         />
         <TrendCard
-          title="Avg Technical"
+          title="Technical"
           value={stats.avgTechnical}
           trend={stats.technicalTrend}
-          color="green"
-          icon={<BarChart3 className="w-6 h-6" />}
         />
       </div>
 
       {/* Score Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {performanceRecords.length > 1 && <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <ScoreChart
           data={communicationData}
-          color="#06b6d4"
-          title="Communication Trend"
+          color="var(--color-accent)"
+          title="Communication"
         />
         <ScoreChart
           data={confidenceData}
-          color="#a855f7"
-          title="Confidence Trend"
+          color="var(--color-accent)"
+          title="Confidence"
         />
         <ScoreChart
           data={technicalData}
-          color="#10b981"
-          title="Technical Trend"
+          color="var(--color-accent)"
+          title="Technical"
         />
-      </div>
+      </div>}
 
       {/* Performance History */}
       <PerformanceHistory records={performanceRecords} loading={false} />

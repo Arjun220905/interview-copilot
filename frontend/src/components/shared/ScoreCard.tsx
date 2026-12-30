@@ -32,7 +32,7 @@ export default function ScoreCard({ title, score, color, delay = 0 }: ScoreCardP
   const offset = circumference - (animatedScore / 100) * circumference
 
   return (
-    <div className="bg-neutral-900 border border-white/10 rounded-2xl p-6 flex flex-col items-center justify-center hover:border-white/20 transition-all">
+    <div className="bg-surface border border-line rounded-lg p-6 flex flex-col items-center justify-center hover:border-line transition-all">
       <div className="relative w-32 h-32">
         <svg className="transform -rotate-90 w-32 h-32">
           <circle
@@ -42,7 +42,7 @@ export default function ScoreCard({ title, score, color, delay = 0 }: ScoreCardP
             stroke="currentColor"
             strokeWidth="8"
             fill="transparent"
-            className="text-neutral-800"
+            className="text-wash"
           />
           <circle
             cx="64"

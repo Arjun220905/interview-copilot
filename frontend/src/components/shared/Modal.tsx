@@ -38,20 +38,20 @@ export default function Modal({ isOpen, onClose, title, children }: ModalProps) 
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div 
-        className="absolute inset-0 bg-black/80 backdrop-blur-sm animate-fadeIn"
+        className="absolute inset-0 bg-ink/40 animate-fadeIn"
         onClick={onClose}
       />
 
       {/* Modal */}
-      <div className="relative bg-neutral-900 border border-white/10 rounded-2xl shadow-2xl max-w-md w-full animate-slideIn">
+      <div className="relative bg-surface border border-line rounded-lg max-w-md w-full animate-slideIn">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-white/10">
-          <h2 className="text-xl font-semibold text-white">{title}</h2>
+        <div className="flex items-center justify-between p-6 border-b border-line">
+          <h2 className="text-xl font-semibold text-ink">{title}</h2>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg hover:bg-white/10 transition-colors"
+            className="p-1 rounded-lg hover:bg-wash transition-colors"
           >
-            <X className="w-5 h-5 text-white/60" />
+            <X className="w-5 h-5 text-muted" />
           </button>
         </div>
 

@@ -8,16 +8,16 @@ interface Props {
 }
 
 const DIFFICULTY_COLOR: Record<string, string> = {
-  easy: 'text-emerald-400 bg-emerald-400/10 border-emerald-400/20',
-  medium: 'text-amber-400 bg-amber-400/10 border-amber-400/20',
-  hard: 'text-red-400 bg-red-400/10 border-red-400/20',
+  easy: 'text-accent bg-accent-soft border-accent',
+  medium: 'text-warn bg-warn-soft border-warn',
+  hard: 'text-bad bg-bad-soft border-bad',
 }
 
 const CATEGORY_COLOR: Record<string, string> = {
-  technical: 'text-indigo-400',
-  behavioral: 'text-purple-400',
-  'system-design': 'text-cyan-400',
-  project: 'text-emerald-400',
+  technical: 'text-accent',
+  behavioral: 'text-accent',
+  'system-design': 'text-accent',
+  project: 'text-accent',
 }
 
 function ResumeUpload({ onUploadComplete }: Props) {
@@ -85,14 +85,14 @@ function ResumeUpload({ onUploadComplete }: Props) {
     : []
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-xl p-6">
+    <div className="rounded-lg bg-surface p-5">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-xl font-semibold">Resume-Aware AI Interviewer</h2>
-          <p className="text-xs text-white/50 mt-0.5">Upload your resume to get personalised interview questions</p>
+          <h2 className="text-lg font-semibold">Your resume</h2>
+          <p className="text-xs text-muted mt-0.5">Used to write practice questions about your own work</p>
         </div>
         {result && (
-          <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">
+          <span className="rounded-full border border-accent bg-accent-soft px-3 py-1 text-xs text-accent">
             {result.metadata.experienceLevel.charAt(0).toUpperCase() + result.metadata.experienceLevel.slice(1)} Level
           </span>
         )}
@@ -105,27 +105,25 @@ function ResumeUpload({ onUploadComplete }: Props) {
           onDragLeave={() => setIsDragging(false)}
           onDrop={onDrop}
           onClick={() => inputRef.current?.click()}
-          className={`relative flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 cursor-pointer transition-all ${
+          className={`relative flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed p-8 cursor-pointer transition-all ${
             isDragging
-              ? 'border-indigo-400 bg-indigo-500/10'
-              : 'border-white/15 hover:border-white/30 hover:bg-white/5'
+              ? 'border-accent bg-accent-soft'
+              : 'border-line hover:border-line hover:bg-wash'
           }`}
         >
           <input ref={inputRef} type="file" accept=".pdf" className="hidden" onChange={onFileChange} />
 
           {uploading ? (
             <>
-              <div className="w-10 h-10 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
-              <p className="text-sm text-white/60">Analysing resume...</p>
+              <div className="w-10 h-10 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+              <p className="text-sm text-muted">Analysing resume...</p>
             </>
           ) : (
             <>
-              <div className="w-12 h-12 rounded-xl bg-indigo-500/10 flex items-center justify-center">
-                <Upload className="w-6 h-6 text-indigo-400" />
-              </div>
+              <Upload className="w-5 h-5 text-accent" />
               <div className="text-center">
-                <p className="text-sm font-medium text-white/80">Drop your PDF resume here</p>
-                <p className="text-xs text-white/40 mt-1">or click to browse · max 10 MB</p>
+                <p className="text-sm font-medium text-ink">Drop your PDF resume here</p>
+                <p className="text-xs text-muted mt-1">or click to browse · max 10 MB</p>
               </div>
             </>
           )}
@@ -134,10 +132,10 @@ function ResumeUpload({ onUploadComplete }: Props) {
 
       {/* Error */}
       {error && (
-        <div className="mt-3 flex items-start gap-2 rounded-lg bg-red-500/10 border border-red-500/20 p-3">
-          <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-          <p className="text-xs text-red-400">{error}</p>
-          <button onClick={() => setError(null)} className="ml-auto"><X className="w-3.5 h-3.5 text-red-400" /></button>
+        <div className="mt-3 flex items-start gap-2 rounded-lg bg-bad-soft border border-bad p-3">
+          <AlertCircle className="w-4 h-4 text-bad shrink-0 mt-0.5" />
+          <p className="text-xs text-bad">{error}</p>
+          <button onClick={() => setError(null)} className="ml-auto"><X className="w-3.5 h-3.5 text-bad" /></button>
         </div>
       )}
 
@@ -145,22 +143,22 @@ function ResumeUpload({ onUploadComplete }: Props) {
       {result && (
         <div className="space-y-4">
           {/* File info */}
-          <div className="flex items-center gap-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 p-3">
-            <FileText className="w-5 h-5 text-emerald-400 shrink-0" />
+          <div className="flex items-center gap-3 rounded-lg bg-accent-soft border border-accent p-3">
+            <FileText className="w-5 h-5 text-accent shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-emerald-300 truncate">{result.metadata.fileName}</p>
-              <p className="text-xs text-white/40">{result.message}</p>
+              <p className="text-sm font-medium text-accent truncate">{result.metadata.fileName}</p>
+              <p className="text-xs text-muted">{result.message}</p>
             </div>
-            <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0" />
+            <CheckCircle className="w-5 h-5 text-accent shrink-0" />
           </div>
 
           {/* Detected skills */}
           {allSkills.length > 0 && (
             <div>
-              <p className="text-xs text-white/50 mb-2">Detected skills</p>
+              <p className="text-xs text-muted mb-2">Detected skills</p>
               <div className="flex flex-wrap gap-1.5">
                 {allSkills.map((skill) => (
-                  <span key={skill} className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-xs text-white/70">
+                  <span key={skill} className="rounded-full border border-line bg-wash px-2.5 py-0.5 text-xs text-muted">
                     {skill}
                   </span>
                 ))}
@@ -171,7 +169,7 @@ function ResumeUpload({ onUploadComplete }: Props) {
           {/* Questions toggle */}
           <button
             onClick={() => setShowQuestions(v => !v)}
-            className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white/70 hover:bg-white/10 transition-colors"
+            className="flex w-full items-center justify-between rounded-lg border border-line bg-wash px-4 py-2.5 text-sm text-muted hover:bg-wash transition-colors"
           >
             <span>{result.questions.length} interview questions generated</span>
             {showQuestions ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -180,17 +178,17 @@ function ResumeUpload({ onUploadComplete }: Props) {
           {showQuestions && (
             <ul className="space-y-2 max-h-64 overflow-y-auto pr-1">
               {result.questions.map((q, i) => (
-                <li key={i} className="rounded-lg border border-white/8 bg-white/3 p-3">
+                <li key={i} className="rounded-lg border border-line bg-wash p-3">
                   <div className="flex items-center gap-2 mb-1.5">
-                    <span className={`text-[10px] font-medium ${CATEGORY_COLOR[q.category] ?? 'text-white/50'}`}>
+                    <span className={`text-xs font-medium ${CATEGORY_COLOR[q.category] ?? 'text-muted'}`}>
                       {q.category}
                     </span>
-                    <span className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${DIFFICULTY_COLOR[q.difficulty]}`}>
+                    <span className={`rounded border px-1.5 py-0.5 text-xs font-medium ${DIFFICULTY_COLOR[q.difficulty]}`}>
                       {q.difficulty}
                     </span>
-                    <span className="ml-auto text-[10px] text-white/30">{q.skill}</span>
+                    <span className="ml-auto text-xs text-muted">{q.skill}</span>
                   </div>
-                  <p className="text-xs text-white/80 leading-relaxed">{q.question}</p>
+                  <p className="text-xs text-ink leading-relaxed">{q.question}</p>
                 </li>
               ))}
             </ul>
@@ -199,7 +197,7 @@ function ResumeUpload({ onUploadComplete }: Props) {
           {/* Re-upload */}
           <button
             onClick={() => { setResult(null); setError(null) }}
-            className="text-xs text-white/30 hover:text-white/60 transition-colors"
+            className="text-xs text-muted hover:text-muted transition-colors"
           >
             Upload a different resume
           </button>
