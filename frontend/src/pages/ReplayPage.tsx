@@ -14,7 +14,7 @@ import { ArrowLeft, Pause, Play } from 'lucide-react'
 import Navbar from '../components/shared/Navbar'
 
 import { getInterview } from '../services/report.service'
-import { scoreBasis } from '../lib/score-basis'
+import { sameSpeaker, scoreBasis } from '../lib/score-basis'
 
 import type {
   InterviewReplayPayload,
@@ -303,8 +303,10 @@ export default function ReplayPage() {
 
   const report = payload.report
   const spoken = events.flatMap((event, index) => event.kind === 'transcript' ? [{ transcript: event.transcript, step: index + 1 }] : [])
-  const read = MEASURES[measure].read
-  const top = measure === 'fillers' ? Math.max(1, ...spoken.map((s) => s.transcript.fillerCount ?? 0)) : 100
+  // Only the candidate is scored, so the interviewer's lines show no number.
+  const isScored = (t: TranscriptMessage) => sameSpeaker(t.speaker, report.speaker)
+  const read = (t: TranscriptMessage) => isScored(t) ? MEASURES[measure].read(t) : null
+  const top = measure === 'fillers' ? Math.max(1, ...spoken.map((s) => read(s.transcript) ?? 0)) : 100
   const current = events[step - 1]
   const currentSpoken = spoken.filter((s) => s.step <= step).at(-1)
   const fillerWords = payload.fillerAnalytics.breakdown.slice(0, 8)
@@ -428,7 +430,7 @@ export default function ReplayPage() {
                       <span className="block text-muted">{formatClock(t.timestamp)}</span>
                     </button>
                     <p className={`leading-relaxed ${ahead ? 'text-muted' : ''}`}>{markFillers(t.text, t.fillerWords)}</p>
-                    {t.confidenceScore != null && (
+                    {isScored(t) && t.confidenceScore != null && (
                       <p className={`text-sm tabular-nums ${weak ? 'font-semibold text-warn' : 'text-muted'}`} title="Confidence">
                         <span className="sm:sr-only">Confidence </span>{t.confidenceScore}
                       </p>

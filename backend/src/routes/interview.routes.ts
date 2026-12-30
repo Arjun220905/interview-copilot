@@ -2,7 +2,7 @@ import express from 'express'
 
 import Interview from '../models/interview.model.js'
 import User from '../models/user.model.js'
-import { generateInterviewReport } from '../services/report.service.js'
+import { generateInterviewReport, usableLines } from '../services/report.service.js'
 import {
   enrichInterviewForReplay,
 } from '../services/replay-analytics.service.js'
@@ -28,6 +28,7 @@ router.get(
       res.json(
         interviews.map((interview) => ({
           ...interview,
+          transcripts: usableLines(interview.transcripts),
           report: generateInterviewReport(interview.transcripts, user?.name),
         }))
       )

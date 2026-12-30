@@ -33,7 +33,8 @@ export interface InterviewReport {
 const MIN_WORDS = 40
 
 const TECHNOLOGIES: Array<[string, RegExp]> = [
-  ['React', /\breact\b(?! to\b)/i],
+  // "react" and "express" are also verbs, so lowercase needs a technical neighbour.
+  ['React', /\bReact\b(?! (to|quickly)\b)|\breact\.?js\b|\breact (app|components?|hooks?|native|query|router|front ?end)\b|\b(in|with|used|using) react\b/],
   ['Next.js', /\bnext\.?js\b/i],
   ['Vue', /\bvue\b/i],
   ['Angular', /\bangular\b/i],
@@ -70,7 +71,9 @@ const TECHNOLOGIES: Array<[string, RegExp]> = [
 
 const REASONS = /\bbecause\b|\bso that\b|\btrade-?offs?\b|\binstead of\b|\brather than\b|\bthe reason\b/gi
 
-const QUANTITY = '(?:\\d[\\d.,]*|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)'
+const NUMBER = '(?:\\d[\\d.,]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)'
+// Spoken numbers run over several words: "one hundred and twenty five".
+const QUANTITY = `${NUMBER}(?:[\\s-]+(?:and\\s+)?${NUMBER})*`
 const RESULTS = new RegExp(
   `\\b${QUANTITY}\\s*(?:%|(?:percent|ms|milliseconds?|seconds?|minutes?|users?|customers?|requests?|records|rows|times|x)\\b)`,
   'gi',
@@ -80,46 +83,59 @@ const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length
 const label = (line: ReportLine) => line.speaker?.trim() || 'Speaker'
 const normalize = (name: string) => name.toLowerCase().replace(/\s+/g, ' ').trim()
 
+// Older records can be missing captions, or hold captions without text.
+export function usableLines<T extends ReportLine>(lines: Array<T | null> | null | undefined): T[] {
+  return (lines ?? []).filter((line): line is T => Boolean(line?.text?.trim()))
+}
+
+export function linesBy<T extends ReportLine>(lines: T[], speaker: string | null): T[] {
+  return speaker === null ? [] : lines.filter((line) => normalize(label(line)) === normalize(speaker))
+}
+
 /*
-The account holder is the candidate, so match their name first. If the meeting
-shows a different name, use whoever spoke the most outside of questions.
+The account holder is the candidate, so match their name first. A first name on its
+own also matches, but "Sam Patel" is not "Sam Lee". If no name matches, use whoever
+spoke the most outside of questions.
 */
 export function findCandidate(lines: ReportLine[], accountName?: string | null): string | null {
-  const answered = new Map<string, number>()
+  const speakers = new Map<string, { label: string; answered: number }>()
   for (const line of lines) {
     const statements = (line.text ?? '').match(/[^.!?]+[.!?]*/g) ?? []
     const words = statements.filter((s) => !s.trim().endsWith('?')).reduce((sum, s) => sum + countWords(s), 0)
-    answered.set(label(line), (answered.get(label(line)) ?? 0) + words)
+    const entry = speakers.get(normalize(label(line))) ?? { label: label(line), answered: 0 }
+    entry.answered += words
+    speakers.set(normalize(label(line)), entry)
   }
-  const speakers = [...answered.keys()]
-  if (!speakers.length) return null
+  if (!speakers.size) return null
 
   const name = normalize(accountName ?? '')
   if (name) {
-    const exact = speakers.find((s) => normalize(s) === name)
-    if (exact) return exact
-    const sameFirstName = speakers.filter((s) => normalize(s).split(' ')[0] === name.split(' ')[0])
-    if (sameFirstName.length === 1) return sameFirstName[0]
+    const exact = speakers.get(name)
+    if (exact) return exact.label
+    const firstNameOnly = [...speakers.keys()].filter((s) => name.startsWith(`${s} `) || s.startsWith(`${name} `))
+    if (firstNameOnly.length === 1) return speakers.get(firstNameOnly[0])!.label
   }
-  return speakers.reduce((a, b) => (answered.get(b)! > answered.get(a)! ? b : a))
+  return [...speakers.values()].reduce((a, b) => (b.answered > a.answered ? b : a)).label
 }
 
-export function generateInterviewReport(lines: ReportLine[], accountName?: string | null): InterviewReport {
+export function generateInterviewReport(
+  transcripts: Array<ReportLine | null> | null | undefined,
+  accountName?: string | null,
+): InterviewReport {
+  const lines = usableLines(transcripts)
   const speaker = findCandidate(lines, accountName)
-  const answers = lines
-    .filter((line) => label(line) === speaker && line.text?.trim())
-    .map((line) => {
-      const text = line.text!.trim()
-      const speech = analyzeSpeech(text)
-      return {
-        text,
-        words: countWords(text),
-        fillers: speech.fillerCount,
-        grammar: line.grammarScore ?? speech.grammarScore,
-        clarity: line.clarityScore ?? speech.clarityScore,
-        confidence: line.confidenceScore ?? calculateConfidence(text).confidenceScore,
-      }
-    })
+  const answers = linesBy(lines, speaker).map((line) => {
+    const text = line.text!.trim()
+    const speech = analyzeSpeech(text)
+    return {
+      text,
+      words: countWords(text),
+      fillers: speech.fillerCount,
+      grammar: line.grammarScore ?? speech.grammarScore,
+      clarity: line.clarityScore ?? speech.clarityScore,
+      confidence: line.confidenceScore ?? calculateConfidence(text).confidenceScore,
+    }
+  })
 
   const wordCount = answers.reduce((sum, a) => sum + a.words, 0)
   const fillerCount = answers.reduce((sum, a) => sum + a.fillers, 0)

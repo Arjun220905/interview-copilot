@@ -1,4 +1,5 @@
-import { generateInterviewReport } from './report.service.js'
+import { analyzeSpeech } from './speech-analysis.service.js'
+import { generateInterviewReport, linesBy, usableLines } from './report.service.js'
 
 /*
 ========================================
@@ -124,8 +125,7 @@ export function enrichInterviewForReplay(
   accountName?: string | null
 ): Record<string, unknown> {
   const rawTranscripts =
-    (interview.transcripts as TranscriptDoc[]) ??
-    []
+    usableLines(interview.transcripts as TranscriptDoc[])
 
   const transcripts =
     [...rawTranscripts].sort(
@@ -220,10 +220,10 @@ export function enrichInterviewForReplay(
     accountName
   )
 
-  // Fillers belong to the person being scored, not the interviewer.
+  // Counted the same way as the report, for the candidate only.
   const fillerAnalytics = aggregateFillers(
-    transcripts.filter(
-      (t) => (t.speaker?.trim() || 'Speaker') === report.speaker
+    linesBy(transcripts, report.speaker).map(
+      (t) => analyzeSpeech(t.text ?? '')
     )
   )
 
