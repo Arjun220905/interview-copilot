@@ -466,7 +466,7 @@ export default function ReplayPage() {
                     </li>
                   ))}
                 </ul>
-              ) : <p className="mt-2 text-sm text-muted">None found in this session.</p>}
+              ) : <p className="mt-2 text-sm text-muted">None in your answers.</p>}
             </div>
           </aside>
         </div>
