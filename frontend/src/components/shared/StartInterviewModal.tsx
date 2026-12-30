@@ -73,19 +73,19 @@ export default function StartInterviewModal({ isOpen, onClose }: StartInterviewM
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Icon */}
         <div className="flex justify-center mb-4">
-          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-indigo-500/20 to-purple-500/20 flex items-center justify-center">
-            <Video className="w-8 h-8 text-indigo-400" />
+          <div className="w-16 h-16 rounded-full bg-surface flex items-center justify-center">
+            <Video className="w-8 h-8 text-accent" />
           </div>
         </div>
 
         {/* Description */}
-        <p className="text-sm text-white/60 text-center">
+        <p className="text-sm text-muted text-center">
           Enter your Google Meet URL to start an AI-assisted interview session with real-time transcription and suggestions.
         </p>
 
         {/* Input */}
         <div>
-          <label className="block text-sm font-medium mb-2 text-white/80">
+          <label className="block text-sm font-medium mb-2 text-ink">
             Google Meet URL
           </label>
           <input
@@ -97,15 +97,15 @@ export default function StartInterviewModal({ isOpen, onClose }: StartInterviewM
               setError(null)
             }}
             disabled={loading}
-            className="w-full rounded-lg border border-white/10 bg-black px-4 py-3 text-white placeholder:text-white/40 focus:outline-none focus:border-indigo-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full rounded-lg border border-line bg-paper px-4 py-3 text-ink placeholder:text-muted focus:outline-none focus:border-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           />
         </div>
 
         {/* Error Message */}
         {error && (
-          <div className="flex items-start gap-2 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
-            <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-red-400">{error}</p>
+          <div className="flex items-start gap-2 p-3 rounded-lg bg-bad-soft border border-bad">
+            <AlertCircle className="w-5 h-5 text-bad flex-shrink-0 mt-0.5" />
+            <p className="text-sm text-bad">{error}</p>
           </div>
         )}
 
@@ -115,14 +115,14 @@ export default function StartInterviewModal({ isOpen, onClose }: StartInterviewM
             type="button"
             onClick={handleClose}
             disabled={loading}
-            className="flex-1 px-4 py-3 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 px-4 py-3 rounded-lg border border-line bg-wash hover:bg-wash transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 px-4 py-3 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="flex-1 px-4 py-3 rounded-lg bg-accent text-white hover:bg-accent-strong transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {loading ? (
               <>
@@ -136,7 +136,7 @@ export default function StartInterviewModal({ isOpen, onClose }: StartInterviewM
         </div>
 
         {/* Help Text */}
-        <p className="text-xs text-white/40 text-center pt-2">
+        <p className="text-xs text-muted text-center pt-2">
           Make sure you have joined the Google Meet before starting the session.
         </p>
       </form>

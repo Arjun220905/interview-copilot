@@ -9,31 +9,31 @@ interface ScoreChartProps {
 
 function ScoreChart({ data, color, title }: ScoreChartProps) {
   return (
-    <div className="bg-neutral-900 border border-white/10 rounded-2xl p-6">
+    <div className="bg-surface border border-line rounded-lg p-6">
       <h3 className="text-lg font-semibold mb-4">{title}</h3>
       <ResponsiveContainer width="100%" height={200}>
         <LineChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+          <CartesianGrid vertical={false} stroke="var(--color-line)" />
           <XAxis 
             dataKey="date" 
-            stroke="rgba(255,255,255,0.5)"
+            stroke="var(--color-muted)"
             style={{ fontSize: '12px' }}
           />
           <YAxis 
-            stroke="rgba(255,255,255,0.5)"
+            stroke="var(--color-muted)"
             style={{ fontSize: '12px' }}
             domain={[0, 100]}
           />
           <Tooltip 
             contentStyle={{ 
-              backgroundColor: '#171717', 
-              border: '1px solid rgba(255,255,255,0.1)',
+              backgroundColor: 'var(--color-surface)', 
+              border: '1px solid var(--color-line)',
               borderRadius: '8px',
-              color: '#fff'
+              color: 'var(--color-ink)'
             }}
           />
           <Line 
-            type="monotone" 
+            type="linear" 
             dataKey="score" 
             stroke={color} 
             strokeWidth={2}

@@ -36,48 +36,48 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-black text-white p-4">
+    <div className="flex min-h-screen items-center justify-center bg-paper text-ink p-4">
       <form
         onSubmit={handleLogin}
-        className="w-full max-w-md rounded-2xl border border-white/10 bg-white/5 p-8 backdrop-blur-xl"
+        className="w-full max-w-md rounded-lg border border-line bg-surface p-8"
       >
         <h1 className="mb-2 text-3xl font-bold">Welcome Back</h1>
-        <p className="mb-6 text-sm text-white/60">Sign in to your account</p>
+        <p className="mb-6 text-sm text-muted">Sign in to your account</p>
 
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+          <div className="mb-4 p-3 rounded-lg bg-bad-soft border border-bad text-bad text-sm">
             {error}
           </div>
         )}
 
         <div className="mb-4">
-          <label className="block text-sm font-medium mb-2 text-white/80">Email</label>
+          <label className="block text-sm font-medium mb-2 text-ink">Email</label>
           <input
             type="email"
             placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             disabled={loading}
-            className="w-full rounded-lg border border-white/10 bg-black px-4 py-3 focus:outline-none focus:border-indigo-500 transition-colors disabled:opacity-50"
+            className="w-full rounded-lg border border-line bg-paper px-4 py-3 focus:outline-none focus:border-accent transition-colors disabled:opacity-50"
           />
         </div>
 
         <div className="mb-6">
-          <label className="block text-sm font-medium mb-2 text-white/80">Password</label>
+          <label className="block text-sm font-medium mb-2 text-ink">Password</label>
           <input
             type="password"
             placeholder="••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             disabled={loading}
-            className="w-full rounded-lg border border-white/10 bg-black px-4 py-3 focus:outline-none focus:border-indigo-500 transition-colors disabled:opacity-50"
+            className="w-full rounded-lg border border-line bg-paper px-4 py-3 focus:outline-none focus:border-accent transition-colors disabled:opacity-50"
           />
         </div>
 
         <button 
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-indigo-600 py-3 font-semibold hover:bg-indigo-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          className="w-full rounded-lg bg-accent text-white py-3 font-semibold hover:bg-accent-strong transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           {loading ? (
             <>
@@ -89,9 +89,9 @@ export default function LoginPage() {
           )}
         </button>
 
-        <p className="mt-6 text-center text-sm text-white/60">
+        <p className="mt-6 text-center text-sm text-muted">
           Don't have an account?{' '}
-          <Link to="/register" className="text-indigo-400 hover:text-indigo-300 font-medium">
+          <Link to="/register" className="text-accent hover:text-accent font-medium">
             Sign up
           </Link>
         </p>

@@ -187,58 +187,27 @@ export default function SessionPage() {
   }, [handleTranscript, handleSuggestion, handleSpeechAnalysis, handleConfidenceUpdate, handleAIQuestion])
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen">
       <Navbar />
-      
-      <div className="p-6">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-8 flex items-center justify-between">
-            <div>
-              <h1 className="text-4xl font-bold">
-                Live Interview Session
-              </h1>
-
-              <p className="mt-2 text-white/60">
-                Real-time AI interview assistance
-                powered by MeetStream
-              </p>
-            </div>
-
-            <div className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-sm text-emerald-300">
-              Session Active
-            </div>
-          </div>
-
-          <div className="grid gap-6 lg:grid-cols-2">
-            <TranscriptPanel messages={messages} />
-
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-semibold tracking-tight">Live session</h1>
+          <SocketStatus />
+        </div>
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <TranscriptPanel messages={messages} />
+          <div className="space-y-6">
             <CopilotPanel suggestion={suggestion} />
-          </div>
-
-          {/* Resume upload + AI Interviewer — side by side on large screens */}
-          <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <ResumeUpload onUploadComplete={handleResumeUpload} />
-            <AIInterviewerPanel event={aiQuestion} onRequestNext={handleRequestNextQuestion} />
-          </div>
-
-          {resumeUploaded && (
-            <div className="mt-3 rounded-lg border border-cyan-500/20 bg-cyan-500/5 px-4 py-2 text-xs text-cyan-300">
-              ✓ Resume analysed — AI Interviewer will ask questions as the session progresses
-            </div>
-          )}
-
-          <div className="mt-6">
+            <ConfidenceMeter data={confidenceData} />
             <AnalyticsCards analytics={sessionAnalytics} />
           </div>
-
-          <div className="mt-6">
-            <ConfidenceMeter data={confidenceData} />
-          </div>
         </div>
-      </div>
-
-      {/* Socket Connection Status */}
-      <SocketStatus />
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+          <ResumeUpload onUploadComplete={handleResumeUpload} />
+          <AIInterviewerPanel event={aiQuestion} onRequestNext={handleRequestNextQuestion} />
+        </div>
+        {resumeUploaded && <p role="status" className="mt-3 text-sm text-muted">Resume read. Questions based on it will appear during the session.</p>}
+      </main>
     </div>
   )
 }
