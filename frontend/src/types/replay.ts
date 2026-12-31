@@ -1,5 +1,5 @@
 import type { GeneratedQuestion, ResumeMetadata } from './resume'
-import type { StoredReportShape } from './replay-analytics'
+import type { ReportData } from './replay-analytics'
 
 export interface ReplayTranscript {
   _id: string
@@ -33,7 +33,7 @@ export interface ReplayInterview {
   confidenceSummary: ReplayConfidenceSummary | null
   resumeMetadata: ResumeMetadata | null
   resumeQuestions: GeneratedQuestion[]
-  report: StoredReportShape | null
+  report: ReportData
 }
 
 export interface TimelineMarker {

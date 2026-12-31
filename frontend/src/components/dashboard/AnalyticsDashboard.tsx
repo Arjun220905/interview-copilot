@@ -2,111 +2,54 @@ import { useState, useEffect, memo } from 'react'
 import ScoreChart from './ScoreChart'
 import TrendCard from './TrendCard'
 import PerformanceHistory, { type PerformanceRecord } from './PerformanceHistory'
-import type { ReportData } from '../../services/report.service'
-import { getInterviews, generateReport } from '../../services/report.service'
+import { getInterviews, type Interview } from '../../services/report.service'
 
-interface ChartData {
-  date: string
-  score: number
+type ScoreKey = 'communicationScore' | 'confidenceScore' | 'technicalScore'
+
+const SCORES: Array<{ key: ScoreKey; title: string }> = [
+  { key: 'communicationScore', title: 'Communication' },
+  { key: 'confidenceScore', title: 'Confidence' },
+  { key: 'technicalScore', title: 'Technical detail' },
+]
+
+function mean(values: Array<number | null>) {
+  const scored = values.filter((v): v is number => v !== null)
+  return scored.length ? Math.round(scored.reduce((sum, v) => sum + v, 0) / scored.length) : null
+}
+
+// Points gained or lost between the first and last scored sessions.
+function change(values: Array<number | null>) {
+  const scored = values.filter((v): v is number => v !== null)
+  return scored.length > 1 ? scored[scored.length - 1] - scored[0] : undefined
 }
 
 function AnalyticsDashboard() {
   const [loading, setLoading] = useState(true)
-  const [communicationData, setCommunicationData] = useState<ChartData[]>([])
-  const [confidenceData, setConfidenceData] = useState<ChartData[]>([])
-  const [technicalData, setTechnicalData] = useState<ChartData[]>([])
-  const [performanceRecords, setPerformanceRecords] = useState<PerformanceRecord[]>([])
-  const [stats, setStats] = useState({
-    totalInterviews: 0,
-    avgCommunication: 0,
-    avgConfidence: 0,
-    avgTechnical: 0,
-    communicationTrend: 0,
-    confidenceTrend: 0,
-    technicalTrend: 0
-  })
+  const [failed, setFailed] = useState(false)
+  const [interviews, setInterviews] = useState<Interview[]>([])
 
   useEffect(() => {
-    async function fetchAnalytics() {
-      try {
-        const interviews = await getInterviews()
-
-        if (interviews.length === 0) {
-          setLoading(false)
-          return
-        }
-
-        // Fetch reports for all interviews
-        // The API returns the newest session first; charts and trends read oldest to newest.
-        const recent = interviews.slice(0, 10).reverse()
-        const reportsPromises = recent.map(interview =>
-          generateReport(interview._id).then(report => ({ ...report, createdAt: interview.createdAt })).catch(() => null)
-        )
-        const reports = (await Promise.all(reportsPromises)).filter(Boolean) as ReportData[]
-
-        if (reports.length === 0) {
-          setLoading(false)
-          return
-        }
-
-        // Process chart data
-        const commData: ChartData[] = []
-        const confData: ChartData[] = []
-        const techData: ChartData[] = []
-        const perfRecords: PerformanceRecord[] = []
-
-        reports.forEach((report, index) => {
-          const date = new Date(report.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-
-          commData.push({ date, score: report.communicationScore })
-          confData.push({ date, score: report.confidenceScore })
-          techData.push({ date, score: report.technicalScore })
-
-          perfRecords.push({
-            id: report._id,
-            date: new Date(report.createdAt).toLocaleDateString(),
-            title: `Interview ${index + 1}`,
-            communicationScore: report.communicationScore,
-            confidenceScore: report.confidenceScore,
-            technicalScore: report.technicalScore,
-            overallScore: Math.round((report.communicationScore + report.confidenceScore + report.technicalScore) / 3)
-          })
-        })
-
-        setCommunicationData(commData)
-        setConfidenceData(confData)
-        setTechnicalData(techData)
-        setPerformanceRecords(perfRecords)
-
-        // Calculate stats
-        const avgComm = Math.round(commData.reduce((sum, d) => sum + d.score, 0) / commData.length)
-        const avgConf = Math.round(confData.reduce((sum, d) => sum + d.score, 0) / confData.length)
-        const avgTech = Math.round(techData.reduce((sum, d) => sum + d.score, 0) / techData.length)
-
-        // Calculate trends (compare last vs first)
-        const commTrend = commData.length > 1 ? Math.round(((commData[commData.length - 1].score - commData[0].score) / commData[0].score) * 100) : 0
-        const confTrend = confData.length > 1 ? Math.round(((confData[confData.length - 1].score - confData[0].score) / confData[0].score) * 100) : 0
-        const techTrend = techData.length > 1 ? Math.round(((techData[techData.length - 1].score - techData[0].score) / techData[0].score) * 100) : 0
-
-        setStats({
-          totalInterviews: interviews.length,
-          avgCommunication: avgComm,
-          avgConfidence: avgConf,
-          avgTechnical: avgTech,
-          communicationTrend: commTrend,
-          confidenceTrend: confTrend,
-          technicalTrend: techTrend
-        })
-
-      } catch (error) {
-        console.error('Failed to fetch analytics:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    void fetchAnalytics()
+    let cancelled = false
+    getInterviews()
+      // The API returns the newest session first; charts and trends read oldest to newest.
+      .then((data) => { if (!cancelled) setInterviews(data.slice(0, 10).reverse()) })
+      .catch(() => { if (!cancelled) setFailed(true) })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
   }, [])
+
+  const records: PerformanceRecord[] = interviews.map((interview, index) => {
+    const { communicationScore, confidenceScore, technicalScore } = interview.report
+    return {
+      id: interview._id,
+      date: new Date(interview.createdAt).toLocaleDateString(),
+      title: `Interview ${index + 1}`,
+      communicationScore,
+      confidenceScore,
+      technicalScore,
+      overallScore: mean([communicationScore, confidenceScore, technicalScore]),
+    }
+  })
 
   if (loading) {
     return (
@@ -130,7 +73,11 @@ function AnalyticsDashboard() {
     )
   }
 
-  if (stats.totalInterviews === 0) {
+  if (failed) {
+    return <p role="alert" className="rounded-md bg-bad-soft px-4 py-3 text-bad">Could not load your scores. Check your connection and try again.</p>
+  }
+
+  if (interviews.length === 0) {
     return (
       <div className="bg-surface border border-line rounded-lg p-8">
         
@@ -142,46 +89,31 @@ function AnalyticsDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Trend Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <TrendCard
-          title="Communication"
-          value={stats.avgCommunication}
-          trend={stats.communicationTrend}
-        />
-        <TrendCard
-          title="Confidence"
-          value={stats.avgConfidence}
-          trend={stats.confidenceTrend}
-        />
-        <TrendCard
-          title="Technical"
-          value={stats.avgTechnical}
-          trend={stats.technicalTrend}
-        />
+        {SCORES.map(({ key, title }) => {
+          const values = records.map((record) => record[key])
+          return <TrendCard key={key} title={title} value={mean(values) ?? '–'} trend={change(values)} />
+        })}
       </div>
 
-      {/* Score Charts */}
-      {performanceRecords.length > 1 && <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <ScoreChart
-          data={communicationData}
-          color="var(--color-accent)"
-          title="Communication"
-        />
-        <ScoreChart
-          data={confidenceData}
-          color="var(--color-accent)"
-          title="Confidence"
-        />
-        <ScoreChart
-          data={technicalData}
-          color="var(--color-accent)"
-          title="Technical"
-        />
-      </div>}
+      {records.length > 1 && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {SCORES.map(({ key, title }) => (
+            <ScoreChart
+              key={key}
+              title={title}
+              color="var(--color-accent)"
+              data={interviews.map((interview, index) => ({
+                date: new Date(interview.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                score: records[index][key],
+              }))}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Performance History */}
-      <PerformanceHistory records={performanceRecords} loading={false} />
+      <PerformanceHistory records={records} loading={false} />
     </div>
   )
 }

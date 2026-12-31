@@ -5,10 +5,10 @@ export interface PerformanceRecord {
   id: string
   date: string
   title: string
-  communicationScore: number
-  confidenceScore: number
-  technicalScore: number
-  overallScore: number
+  communicationScore: number | null
+  confidenceScore: number | null
+  technicalScore: number | null
+  overallScore: number | null
 }
 
 interface PerformanceHistoryProps {
@@ -65,7 +65,7 @@ function PerformanceHistory({ records, loading }: PerformanceHistoryProps) {
               <th className="text-left py-3 px-4 text-sm font-medium text-muted">Interview</th>
               <th className="text-right py-3 px-4 text-sm font-medium text-muted">Communication</th>
               <th className="text-right py-3 px-4 text-sm font-medium text-muted">Confidence</th>
-              <th className="text-right py-3 px-4 text-sm font-medium text-muted">Technical</th>
+              <th className="text-right py-3 px-4 text-sm font-medium text-muted">Technical detail</th>
               <th className="text-right py-3 px-4 text-sm font-medium text-muted">Overall</th>
             </tr>
           </thead>
@@ -76,22 +76,22 @@ function PerformanceHistory({ records, loading }: PerformanceHistoryProps) {
                 <td className="py-4 px-4 text-sm text-ink font-medium">{record.title}</td>
                 <td className="py-4 px-4 text-right">
                   <span className="font-semibold tabular-nums">
-                    {record.communicationScore}
+                    {record.communicationScore ?? '–'}
                   </span>
                 </td>
                 <td className="py-4 px-4 text-right">
                   <span className="font-semibold tabular-nums">
-                    {record.confidenceScore}
+                    {record.confidenceScore ?? '–'}
                   </span>
                 </td>
                 <td className="py-4 px-4 text-right">
                   <span className="font-semibold tabular-nums">
-                    {record.technicalScore}
+                    {record.technicalScore ?? '–'}
                   </span>
                 </td>
                 <td className="py-4 px-4 text-right">
                   <span className="font-bold tabular-nums">
-                    {record.overallScore}
+                    {record.overallScore ?? '–'}
                   </span>
                 </td>
               </tr>

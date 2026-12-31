@@ -1,21 +1,10 @@
 import axios from 'axios'
 
-import type { InterviewReplayPayload } from '../types/replay-analytics'
+import type { InterviewReplayPayload, ReportData } from '../types/replay-analytics'
 
 const API = 'http://localhost:5000/api'
 
-export interface ReportData {
-  _id: string
-  interviewId: string
-  communicationScore: number
-  confidenceScore: number
-  technicalScore: number
-  strengths: string[]
-  weaknesses: string[]
-  improvementSuggestions: string[]
-  hiringRecommendation: string
-  createdAt: string
-}
+export type { ReportData }
 
 export interface Interview {
   _id: string
@@ -48,7 +37,7 @@ export interface Interview {
     dominantTone: string
     history: Array<{ score: number; timestamp: number }>
   } | null
-  report?: ReportData | null
+  report: ReportData
   resumeMetadata?: {
     fileName: string
     detectedSkills: string[]

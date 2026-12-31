@@ -14,11 +14,10 @@ import { ArrowLeft, Pause, Play } from 'lucide-react'
 import Navbar from '../components/shared/Navbar'
 
 import { getInterview } from '../services/report.service'
+import { sameSpeaker, scoreBasis } from '../lib/score-basis'
 
 import type {
   InterviewReplayPayload,
-  ReplayAnalytics,
-  StoredReportShape,
   SuggestionData,
   TranscriptMessage,
 } from '../types/replay-analytics'
@@ -131,159 +130,6 @@ function buildTimelineEvents(
   )
 }
 
-function deriveFeedback(
-  report: StoredReportShape | null | undefined,
-  metrics: ReplayAnalytics,
-  fillerTotal: number
-) {
-  const strengths: string[] = []
-
-  const weaknesses: string[] = []
-
-  const recommendations: string[] =
-    []
-
-  if (
-    Array.isArray(
-      report?.strengths
-    ) &&
-    report.strengths.length
-  ) {
-    strengths.push(
-      ...report.strengths.slice(0, 8)
-    )
-  }
-
-  if (
-    Array.isArray(
-      report?.weaknesses
-    ) &&
-    report.weaknesses.length
-  ) {
-    weaknesses.push(
-      ...report.weaknesses.slice(0, 8)
-    )
-  }
-
-  const improv =
-    report?.improvementSuggestions
-
-  if (
-    Array.isArray(
-      improv
-    )
-  ) {
-    recommendations.push(
-      ...improv.slice(0, 8)
-    )
-  }
-
-  const a = metrics.averages
-
-  const conf = a.confidence ?? 0
-
-  const gram = a.grammar ?? 0
-
-  const clar = a.clarity ?? 0
-
-  if (
-    !report?.strengths?.length
-  ) {
-    if (gram >= 70) {
-      strengths.push(
-        'Clear, well-formed sentences throughout'
-      )
-    }
-
-    if (conf >= 70) {
-      strengths.push(
-        'Confidence stayed high through the session'
-      )
-    }
-
-    if (gram >= 60 && clar >= 60) {
-      strengths.push(
-        'Answers were structured and easy to follow'
-      )
-    }
-
-    if (strengths.length === 0) {
-      strengths.push(
-        'Replay the session to find what to work on'
-      )
-    }
-  }
-
-  if (
-    !report?.weaknesses?.length
-  ) {
-    if (fillerTotal >= 18) {
-      weaknesses.push(
-        'Filler words broke up your answers'
-      )
-    }
-
-    if (conf !== 0 && conf < 55) {
-      weaknesses.push(
-        'Confidence was low. Decide on two or three points before you answer'
-      )
-    }
-
-    if (gram !== 0 && gram < 55) {
-      weaknesses.push(
-        'Shorter sentences would make answers easier to follow'
-      )
-    }
-
-    if (weaknesses.length === 0) {
-      weaknesses.push(
-        'Check whether your follow-up answers went deep enough'
-      )
-    }
-  }
-
-  if (
-    recommendations.length === 0
-  ) {
-    if (clar !== 0 && clar < 65) {
-      recommendations.push(
-        'Speak slower and finish thoughts before layering new ideas'
-      )
-    }
-
-    if (fillerTotal >= 10) {
-      recommendations.push(
-        'Pause silently instead of using fillers between points'
-      )
-    }
-
-    recommendations.push(
-      'Use STAR: situation, task, action, measurable result'
-    )
-
-    recommendations.push(
-      'Rehearse 60-second summaries for recurring behavioral prompts'
-    )
-  }
-
-  return {
-    strengths: strengths.slice(
-      0,
-      6
-    ),
-
-    weaknesses: weaknesses.slice(
-      0,
-      6
-    ),
-
-    recommendations: recommendations.slice(
-      0,
-      6
-    ),
-  }
-}
-
 const MEASURES = {
   confidence: { label: 'Confidence', read: (t: TranscriptMessage) => t.confidenceScore },
   grammar: { label: 'Grammar', read: (t: TranscriptMessage) => t.grammarScore },
@@ -329,6 +175,7 @@ function ScoreRow({ label, value }: { label: string; value: number | null | unde
 }
 
 function FeedbackList({ title, items }: { title: string; items: string[] }) {
+  if (!items.length) return null
   return (
     <div className="border-t border-line pt-5">
       <h2 className="text-lg font-semibold">{title}</h2>
@@ -425,13 +272,6 @@ export default function ReplayPage() {
     }
   }, [selectedStep])
 
-  const feedback = useMemo(
-    () => payload
-      ? deriveFeedback(payload.report, payload.replayMetrics, payload.fillerAnalytics.totalFillerOccurrences)
-      : { strengths: [], weaknesses: [], recommendations: [] },
-    [payload]
-  )
-
   if (loading) {
     return <div className="min-h-screen"><Navbar /><ReplaySkeleton /></div>
   }
@@ -461,10 +301,12 @@ export default function ReplayPage() {
     setPlaying(!playing)
   }
 
-  const averages = payload.replayMetrics.averages
+  const report = payload.report
   const spoken = events.flatMap((event, index) => event.kind === 'transcript' ? [{ transcript: event.transcript, step: index + 1 }] : [])
-  const read = MEASURES[measure].read
-  const top = measure === 'fillers' ? Math.max(1, ...spoken.map((s) => s.transcript.fillerCount ?? 0)) : 100
+  // Only the candidate is scored, so the interviewer's lines show no number.
+  const isScored = (t: TranscriptMessage) => sameSpeaker(t.speaker, report.speaker)
+  const read = (t: TranscriptMessage) => isScored(t) ? MEASURES[measure].read(t) : null
+  const top = measure === 'fillers' ? Math.max(1, ...spoken.map((s) => read(s.transcript) ?? 0)) : 100
   const current = events[step - 1]
   const currentSpoken = spoken.filter((s) => s.step <= step).at(-1)
   const fillerWords = payload.fillerAnalytics.breakdown.slice(0, 8)
@@ -588,7 +430,7 @@ export default function ReplayPage() {
                       <span className="block text-muted">{formatClock(t.timestamp)}</span>
                     </button>
                     <p className={`leading-relaxed ${ahead ? 'text-muted' : ''}`}>{markFillers(t.text, t.fillerWords)}</p>
-                    {t.confidenceScore != null && (
+                    {isScored(t) && t.confidenceScore != null && (
                       <p className={`text-sm tabular-nums ${weak ? 'font-semibold text-warn' : 'text-muted'}`} title="Confidence">
                         <span className="sm:sr-only">Confidence </span>{t.confidenceScore}
                       </p>
@@ -603,12 +445,13 @@ export default function ReplayPage() {
             <div>
               <h2 className="text-lg font-semibold">Scores</h2>
               <dl className="mt-1">
-                <ScoreRow label="Confidence" value={averages.confidence} />
-                <ScoreRow label="Grammar" value={averages.grammar} />
-                <ScoreRow label="Speaking clarity" value={averages.speakingClarity} />
-                <ScoreRow label="Communication" value={averages.communication} />
-                <ScoreRow label="Technical depth" value={averages.technicalDepth} />
+                <ScoreRow label="Communication" value={report.communicationScore} />
+                <ScoreRow label="Confidence" value={report.confidenceScore} />
+                <ScoreRow label="Technical detail" value={report.technicalScore} />
+                <ScoreRow label="Grammar" value={report.grammarScore} />
+                <ScoreRow label="Speaking clarity" value={report.clarityScore} />
               </dl>
+              <p className="mt-2 text-sm text-muted">{scoreBasis(report)}</p>
             </div>
             <div className="border-t border-line pt-5">
               <h2 className="flex justify-between text-lg font-semibold">
@@ -623,20 +466,17 @@ export default function ReplayPage() {
                     </li>
                   ))}
                 </ul>
-              ) : <p className="mt-2 text-sm text-muted">None found in this session.</p>}
+              ) : <p className="mt-2 text-sm text-muted">None in your answers.</p>}
             </div>
           </aside>
         </div>
 
-        <section aria-label="Feedback" className="mt-12 grid gap-8 md:grid-cols-3">
-          <FeedbackList title="What went well" items={feedback.strengths} />
-          <FeedbackList title="What to work on" items={feedback.weaknesses} />
-          <FeedbackList title="Try next time" items={feedback.recommendations} />
-        </section>
-        {payload.report?.hiringRecommendation && (
-          <p className="mt-8 text-sm text-muted">
-            Report recommendation: <strong className="text-ink">{payload.report.hiringRecommendation}</strong>
-          </p>
+        {report.communicationScore !== null && (
+          <section aria-label="Feedback" className="mt-12 grid gap-8 md:grid-cols-3">
+            <FeedbackList title="What went well" items={report.strengths} />
+            <FeedbackList title="What to work on" items={report.weaknesses} />
+            <FeedbackList title="Try next time" items={report.improvementSuggestions} />
+          </section>
         )}
       </main>
     </div>

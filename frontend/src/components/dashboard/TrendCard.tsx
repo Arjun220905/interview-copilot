@@ -8,7 +8,7 @@ interface TrendCardProps {
 
 function TrendCard({ title, value, trend }: TrendCardProps) {
   const change = !trend ? 'No change since your first session'
-    : `${trend > 0 ? 'Up' : 'Down'} ${Math.abs(trend)}% since your first session`
+    : `${trend > 0 ? 'Up' : 'Down'} ${Math.abs(trend)} ${Math.abs(trend) === 1 ? 'point' : 'points'} since your first session`
 
   return (
     <div className="border-t border-line pt-4">
